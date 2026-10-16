@@ -129,7 +129,12 @@ impl Gpu {
         let box_blur = Pass::new(&device, "box_blur", TextureFormat::Rgba8Unorm, None);
         let erase = cut::erase(&device);
 
-        let quads = quads::Quads::new(&device, &queue);
+        /* if a gpu does not support storage buffers, the render pipline needs to be created without
+           storage buffers. Even if only one stage does not support storage buffers, everything has to
+           be done with out them. */
+        let storage_buffers_okay = device.limits().max_storage_buffers_per_shader_stage > 0;
+
+        let quads = quads::Quads::new(&device, &queue, storage_buffers_okay);
 
         Self {
             device,

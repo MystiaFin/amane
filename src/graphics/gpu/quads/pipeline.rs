@@ -16,7 +16,7 @@ use crate::graphics::image::Bitmap;
 use super::Quads;
 
 impl Quads {
-    pub fn new(device: &Device, queue: &Queue) -> Self {
+    pub fn new(device: &Device, queue: &Queue, vertex_storage_ok: bool) -> Self {
         let inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
             entries: &[quads_entry(), canvas_entry(), texture_entry(2, false)],
