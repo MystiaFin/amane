@@ -34,4 +34,4 @@ resvg = { version = "0.48.1", default-features = false }
 manual_checked_ops = "allow"
 
 [workspace]
-members = ["cli", "cli/template/example"]
+members = ["cli", "cli/template/example", "lab"]
