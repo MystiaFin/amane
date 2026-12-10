@@ -12,7 +12,7 @@ To try it without installing:
 nix run github:MystiaFin/amane -- new
 ```
 
-To install it for your user:
+To install it for the user, run:
 
 ```sh
 nix profile install github:MystiaFin/amane
@@ -31,7 +31,7 @@ To install it system-wide, add it to your flake inputs:
   };
 
   outputs = { nixpkgs, amane, ... }: {
-    nixosConfigurations.your-host = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.<your-host> = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
         ./configuration.nix
@@ -44,7 +44,7 @@ To install it system-wide, add it to your flake inputs:
 }
 ```
 
-Replace `your-host` with your host's name, then rebuild.
+Replace `<your-host>` with your host's name, then rebuild.
 
 The `follows` line builds Amane with your system's nixpkgs, so it uses the same glibc as your graphics driver. Without it, the shell can fail to find your GPU.
 
@@ -61,7 +61,7 @@ You need a Rust toolchain, `pkg-config`, and these libraries with their developm
 | PulseAudio client | `libpulse-dev` | `libpulse` |
 | PAM | `libpam0g-dev` | `pam` |
 
-Then build and install the command:
+Then build and install it:
 
 ```sh
 git clone https://github.com/MystiaFin/amane
@@ -75,9 +75,16 @@ The `amane` command runs `cargo` every time it builds your shell, so keep the Ru
 
 ## Updating
 
-The library is copied into the `amane` command when the command is built. To get a newer Amane, update the command itself:
+The library is copied into the `amane` command when the command is built, so update the command itself:
 
-- NixOS: `nix profile upgrade amane`, or update the flake input and rebuild.
-- Other distributions: `git pull` in the clone, then run `cargo install --path cli` again.
+```sh
+amane update
+```
+
+It fetches your clone, asks before pulling (fast-forward only), then reinstalls the command. See [The amane Command](cli.md).
+
+- NixOS (profile): `amane update` runs `nix profile upgrade amane`.
+- NixOS (system-wide flake): don't confirm that prompt. Update the flake input and rebuild.
+- Manual Installation: `git pull` inside the clone, then run `cargo install --path cli` again.
 
 The next `amane compile` or `amane dev` rebuilds your shell with the new library.

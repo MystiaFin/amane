@@ -132,12 +132,26 @@ amane restart
 
 ### amane clean
 
-Deletes the build output, which is often close to 1 GB. The compiled shell stays, so `amane run` still works. The next `amane compile` or `amane dev` builds everything again from scratch, so it asks first. `--yes` skips the question.
+Deletes the build output, which is often close to **1 GB**. The compiled shell stays, so `amane run` still works. The next `amane compile` or `amane dev` builds everything again from scratch, so it asks first. `--yes` skips the question.
 
 ```sh
 amane clean
 amane clean --yes
 ```
+
+### amane update
+
+Pulls the amane clone and reinstalls the `amane` command. It looks for the clone in `AMANE_REPO`, then `~/amane`, or you can name it: `amane update <folder>`.
+
+```sh
+amane update
+```
+
+> [!WARNING]
+> For NixOS:
+> `amane update` runs `nix profile upgrade amane`.
+> If you installed it **system-wide through a flake**, say no. Update the flake input instead.
+> Else, you are good to go
 
 ## Example
 
