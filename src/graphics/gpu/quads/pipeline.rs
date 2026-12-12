@@ -12,32 +12,32 @@ use vello::wgpu::{
 use crate::graphics::gpu::atlas::Atlas;
 use crate::graphics::gpu::{picture, texture};
 use crate::graphics::image::Bitmap;
-type vec4F32 = [f32; 4];
+type Vec4f32 = [f32; 4];
 use super::Quads;
 struct Quad {
     // where it is on the canvas, in pixels: x, y, width, height
-    rect: vec4F32,
+    rect: Vec4f32,
 
     // it only shows inside this rounded rectangle, and inside inner_clip too
-    clip: vec4F32,
+    clip: Vec4f32,
 
     // not premultiplied, 0 to 1
-    color: vec4F32,
+    color: Vec4f32,
 
     // border thickness (0 fills it), two unused, and the kind:
     // 0 a shape, 1 a letter, 2 an image
-    shape: vec4F32,
+    shape: Vec4f32,
 
     // where it reads from, left, top, right, bottom: a letter's texels in the atlas,
     // or the part of the image, from 0 to 1
-    source: vec4F32,
+    source: Vec4f32,
 
-    inner_clip: vec4F32,
+    inner_clip: Vec4f32,
 
     // corner radii of the quad, its clip and its inner clip, clockwise from the top left
-    radius: vec4F32,
-    clip_radius: vec4F32,
-    inner_radius: vec4F32,
+    radius: Vec4f32,
+    clip_radius: Vec4f32,
+    inner_radius: Vec4f32,
 }
 impl Quads {
     pub fn new(device: &Device, queue: &Queue) -> Self {
@@ -70,41 +70,16 @@ impl Quads {
                 immediate_size: 0,
             });
         let module = device.create_shader_module(include_wgsl!("../quads.wgsl"));
+        let module_no_storage =
+            device.create_shader_module(include_wgsl!("../quads_no_storage.wgsl"));
 
         // the canvas holds premultiplied colors, so the quads land on it the same way
-        let pipeline = |blend| {
-            device.create_render_pipeline(&RenderPipelineDescriptor {
-                label: None,
-                layout: Some(&layout),
-                vertex: VertexState {
-                    module: &module,
-                    entry_point: Some("vertex"),
-                    compilation_options: Default::default(),
-                    buffers: &[],
-                },
-                primitive: Default::default(),
-                depth_stencil: None,
-                multisample: Default::default(),
-                fragment: Some(FragmentState {
-                    module: &module,
-                    entry_point: Some("fragment"),
-                    compilation_options: Default::default(),
-                    targets: &[Some(ColorTargetState {
-                        format: TextureFormat::Rgba8Unorm,
-                        blend: Some(blend),
-                        write_mask: ColorWrites::ALL,
-                    })],
-                }),
-                multiview_mask: None,
-                cache: None,
-            })
-        };
-        let pipeline_no_storage_buffers = |blend| {
+        let mut pipeline = |blend| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: None,
                 layout: Some(&layout_without_storage_buffers),
                 vertex: VertexState {
-                    module: &module,
+                    module: &module_no_storage,
                     entry_point: Some("vertex"),
                     compilation_options: Default::default(),
                     buffers: &[Some(wgpu::VertexBufferLayout {
@@ -176,6 +151,35 @@ impl Quads {
                 cache: None,
             })
         };
+        if storage_buffers_ok {
+            pipeline = |blend| {
+                device.create_render_pipeline(&RenderPipelineDescriptor {
+                    label: None,
+                    layout: Some(&layout),
+                    vertex: VertexState {
+                        module: &module,
+                        entry_point: Some("vertex"),
+                        compilation_options: Default::default(),
+                        buffers: &[],
+                    },
+                    primitive: Default::default(),
+                    depth_stencil: None,
+                    multisample: Default::default(),
+                    fragment: Some(FragmentState {
+                        module: &module,
+                        entry_point: Some("fragment"),
+                        compilation_options: Default::default(),
+                        targets: &[Some(ColorTargetState {
+                            format: TextureFormat::Rgba8Unorm,
+                            blend: Some(blend),
+                            write_mask: ColorWrites::ALL,
+                        })],
+                    }),
+                    multiview_mask: None,
+                    cache: None,
+                })
+            };
+        }
 
         let erase_pipeline = pipeline(super::super::cut::erase_blend());
         let pipeline = pipeline(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
