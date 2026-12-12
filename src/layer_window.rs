@@ -14,6 +14,7 @@ pub struct LayerWindow {
     pub(crate) layer: Layer,
     pub(crate) keyboard: Keyboard,
     pub(crate) zone: Zone,
+    pub(crate) reserve: Option<f32>,
 
     pub(crate) namespace: &'static str,
 
@@ -160,6 +161,14 @@ impl LayerWindow {
         self
     }
 
+    // the thickness to reserve from the anchored edge, in logical pixels; overrides the
+    // size-derived thickness, so a surface can draw past the band it reserves, see Zone::Reserve
+    pub fn reserve(mut self, thickness: f32) -> Self {
+        self.reserve = Some(thickness);
+
+        self
+    }
+
     // the name compositors match rules on, like niri's layer-rule; only read when the window opens
     pub fn namespace(mut self, namespace: &'static str) -> Self {
         self.namespace = namespace;
@@ -221,6 +230,7 @@ impl LayerWindowNeedsHeight {
             layer: Layer::default(),
             keyboard: Keyboard::default(),
             zone: Zone::default(),
+            reserve: None,
 
             namespace: "amane",
 

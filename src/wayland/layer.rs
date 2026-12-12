@@ -28,6 +28,7 @@ pub struct Settings {
     pub layer: Layer,
     pub keyboard: Keyboard,
     pub zone: Zone,
+    pub reserve: Option<f32>,
 
     pub namespace: &'static str,
 
@@ -47,6 +48,7 @@ impl From<&LayerWindow> for Settings {
             layer: window.layer,
             keyboard: window.keyboard,
             zone: window.zone,
+            reserve: window.reserve,
 
             namespace: window.namespace,
 
@@ -206,7 +208,11 @@ fn measure_thickness(settings: &Settings, scale_factor: ScaleFactor) -> i32 {
         },
     };
 
-    let thickness = to_pixels(size, scale_factor);
+    let thickness = match settings.reserve {
+        Some(reserve) => scale_factor.pixels(reserve),
+        None => to_pixels(size, scale_factor),
+    };
+
     let thickness = i32::try_from(thickness).expect("failed to convert reserved space");
 
     thickness + scale_factor.coordinate(inner_margin)
@@ -247,5 +253,29 @@ mod tests {
         settings.vertical = Vertical::Top;
         settings.margin.bottom = 10;
         assert_eq!(to_exclusive_zone(&settings, ScaleFactor::new(1.0)), 40);
+    }
+
+    #[test]
+    fn an_explicit_reserve_overrides_the_window_size() {
+        let bar = LayerWindow::new()
+            .width(100.0)
+            .height(50.0)
+            .anchor_vertical(Vertical::Top)
+            .margin(Margin {
+                top: 5,
+                right: 0,
+                bottom: 2,
+                left: 0,
+            })
+            .space(Zone::Reserve)
+            .reserve(25.0);
+        let mut settings = Settings::from(&bar);
+
+        // the surface is 50 tall, but only the contracted 25 plus the inner margin is reserved
+        assert_eq!(to_exclusive_zone(&settings, ScaleFactor::default()), 27);
+
+        // the override only means something when the window reserves
+        settings.zone = Zone::Ignore;
+        assert_eq!(to_exclusive_zone(&settings, ScaleFactor::default()), -1);
     }
 }
