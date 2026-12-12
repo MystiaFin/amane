@@ -12,15 +12,46 @@ use vello::wgpu::{
 use crate::graphics::gpu::atlas::Atlas;
 use crate::graphics::gpu::{picture, texture};
 use crate::graphics::image::Bitmap;
-
+type vec4F32 = [f32; 4];
 use super::Quads;
+struct Quad {
+    // where it is on the canvas, in pixels: x, y, width, height
+    rect: vec4F32,
 
+    // it only shows inside this rounded rectangle, and inside inner_clip too
+    clip: vec4F32,
+
+    // not premultiplied, 0 to 1
+    color: vec4F32,
+
+    // border thickness (0 fills it), two unused, and the kind:
+    // 0 a shape, 1 a letter, 2 an image
+    shape: vec4F32,
+
+    // where it reads from, left, top, right, bottom: a letter's texels in the atlas,
+    // or the part of the image, from 0 to 1
+    source: vec4F32,
+
+    inner_clip: vec4F32,
+
+    // corner radii of the quad, its clip and its inner clip, clockwise from the top left
+    radius: vec4F32,
+    clip_radius: vec4F32,
+    inner_radius: vec4F32,
+}
 impl Quads {
-    pub fn new(device: &Device, queue: &Queue, vertex_storage_ok: bool) -> Self {
+    pub fn new(device: &Device, queue: &Queue) -> Self {
+        let storage_buffers_ok = device.limits().max_storage_buffers_per_shader_stage > 0;
+
         let inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
             entries: &[quads_entry(), canvas_entry(), texture_entry(2, false)],
         });
+        let inputs_without_storage_buffers =
+            device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+                label: None,
+                entries: &[canvas_entry(), texture_entry(2, false)],
+            });
 
         let picture_inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
@@ -32,7 +63,12 @@ impl Quads {
             bind_group_layouts: &[Some(&inputs), Some(&picture_inputs)],
             immediate_size: 0,
         });
-
+        let layout_without_storage_buffers =
+            device.create_pipeline_layout(&PipelineLayoutDescriptor {
+                label: None,
+                bind_group_layouts: &[Some(&inputs_without_storage_buffers), Some(&picture_inputs)],
+                immediate_size: 0,
+            });
         let module = device.create_shader_module(include_wgsl!("../quads.wgsl"));
 
         // the canvas holds premultiplied colors, so the quads land on it the same way
@@ -63,10 +99,90 @@ impl Quads {
                 cache: None,
             })
         };
+        let pipeline_no_storage_buffers = |blend| {
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: None,
+                layout: Some(&layout_without_storage_buffers),
+                vertex: VertexState {
+                    module: &module,
+                    entry_point: Some("vertex"),
+                    compilation_options: Default::default(),
+                    buffers: &[Some(wgpu::VertexBufferLayout {
+                        array_stride: std::mem::size_of::<Quad>() as wgpu::BufferAddress,
+                        step_mode: wgpu::VertexStepMode::Instance,
+                        attributes: &[
+                            wgpu::VertexAttribute {
+                                offset: 0,
+                                shader_location: 0,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4]>() as wgpu::BufferAddress,
+                                shader_location: 1,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4 * 2]>() as wgpu::BufferAddress,
+                                shader_location: 2,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4 * 3]>() as wgpu::BufferAddress,
+                                shader_location: 3,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4 * 4]>() as wgpu::BufferAddress,
+                                shader_location: 4,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4 * 5]>() as wgpu::BufferAddress,
+                                shader_location: 5,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4 * 6]>() as wgpu::BufferAddress,
+                                shader_location: 6,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4 * 7]>() as wgpu::BufferAddress,
+                                shader_location: 7,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                            wgpu::VertexAttribute {
+                                offset: std::mem::size_of::<[f32; 4 * 8]>() as wgpu::BufferAddress,
+                                shader_location: 8,
+                                format: wgpu::VertexFormat::Float32x4,
+                            },
+                        ],
+                    })],
+                },
+                primitive: Default::default(),
+                depth_stencil: None,
+                multisample: Default::default(),
+                fragment: Some(FragmentState {
+                    module: &module,
+                    entry_point: Some("fragment"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(ColorTargetState {
+                        format: TextureFormat::Rgba8Unorm,
+                        blend: Some(blend),
+                        write_mask: ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
 
         let erase_pipeline = pipeline(super::super::cut::erase_blend());
         let pipeline = pipeline(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
-
+        let erase_pipeline_no_storage_buffers =
+            pipeline_no_storage_buffers(super::super::cut::erase_blend());
+        let pipeline_no_storage_buffers =
+            pipeline_no_storage_buffers(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
         // smooth between pixels and between the prepared sizes
         let sampler = device.create_sampler(&SamplerDescriptor {
             address_mode_u: AddressMode::ClampToEdge,
@@ -84,9 +200,12 @@ impl Quads {
 
         Self {
             pipeline,
+            pipeline_no_storage_buffers,
             erase_pipeline,
+            erase_pipeline_no_storage_buffers,
             inputs,
             picture_inputs,
+            storage_buffers_ok,
             sampler,
             atlas: Atlas::new(device),
             pictures: HashMap::new(),
@@ -94,6 +213,9 @@ impl Quads {
             waiting: Vec::new(),
             runs: Vec::new(),
         }
+    }
+    pub fn using_storage_buffers(&self) -> bool {
+        return self.storage_buffers_ok;
     }
 }
 

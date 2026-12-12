@@ -3,6 +3,7 @@ use vello::wgpu::{
     BindGroupDescriptor, BindGroupEntry, BindingResource, BufferUsages, CommandEncoder, Device,
     LoadOp, Operations, RenderPassColorAttachment, RenderPassDescriptor, StoreOp, Texture,
 };
+use wgpu::wgc::validation::BindingTypeName::Buffer;
 
 use crate::graphics::gpu::texture;
 
@@ -52,7 +53,11 @@ impl Quads {
         let quads = device.create_buffer_init(&BufferInitDescriptor {
             label: None,
             contents: &numbers,
-            usage: BufferUsages::STORAGE,
+            usage: if self.using_storage_buffers() {
+                BufferUsages::VERTEX
+            } else {
+                BufferUsages::STORAGE
+            },
         });
 
         let size: Vec<u8> = [canvas.width() as f32, canvas.height() as f32, 0.0, 0.0]
@@ -152,6 +157,8 @@ mod tests {
         let (device, queue) =
             wait(adapter.request_device(&DeviceDescriptor::default())).expect("failed to open gpu");
         let canvas = texture::canvas(&device, 16, 16);
+        let storage_buffers_okay = device.limits().max_storage_buffers_per_shader_stage > 0;
+
         let mut quads = Quads::new(&device, &queue);
 
         // every pass shares one encoder, like a real frame
