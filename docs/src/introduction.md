@@ -41,7 +41,7 @@ That's a 30-pixel blue strip across the top of the screen with some white text i
 - **Core Concepts** explains the ideas everything else is built on: views, windows, layout, state, input, and animation. Read these in order.
 - **Widgets** covers each building block in detail.
 - **More Windows** covers multiple monitors, normal windows, and the lock screen.
-- **Built-in Services** covers the system data Amane can read for you: battery, audio, network, media players, notifications, and more.
+- **Built-in Services** covers the system data Amane can read for you: battery, audio, network, media players, notifications, clipboard history, and more.
 - **Talking to the System** covers running commands, watching files, IPC, and D-Bus.
 
 The Core Concepts pages build on each other, and each one starts from a problem a shell has and works up to how Amane solves it. The other pages are for looking things up: each starts with a short example, followed by sections named after what you might want to do.

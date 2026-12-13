@@ -16,7 +16,7 @@ Keep in mind, Amane is still early (0.1) and experimental, so things will break 
 
 ## Documentation
 
-The full guide is at [mystiafin.github.io/amane](https://mystiafin.github.io/amane/). It walks you from your first shell through layout, widgets, input and animation, plus the built-in services for audio, network, bluetooth, notifications and workspaces.
+The full guide is at [mystiafin.github.io/amane](https://mystiafin.github.io/amane/). It walks you from your first shell through layout, widgets, input and animation, plus the built-in services for audio, network, bluetooth, notifications, clipboard history and workspaces.
 
 ## Installation
 

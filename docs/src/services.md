@@ -182,7 +182,7 @@ The window redraws when any of them changes. A window that reads none of them is
 
 ## Built-in Services
 
-Amane comes with Services for common system data: `Battery`, `Audio`, `Network`, `Media`, `Notifications`, `Workspaces`, and more. You use them exactly like your own, with `read()`, and they also have functions to control them, like `Audio::set_volume(50)`. See [Built-in Services](system.md).
+Amane comes with Services for common system data: `Battery`, `Audio`, `Network`, `Media`, `Notifications`, `Clipboard`, `Workspaces`, and more. You use them exactly like your own, with `read()`, and they also have functions to control them, like `Audio::set_volume(50)`. See [Built-in Services](system.md).
 
 ## Terms
 
