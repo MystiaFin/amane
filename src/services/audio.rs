@@ -1,4 +1,5 @@
-mod pulse;
+pub(crate) mod pulse;
+pub mod streams;
 
 use crate::Service;
 use crate::services::worker;

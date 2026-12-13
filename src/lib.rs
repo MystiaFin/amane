@@ -46,8 +46,8 @@ pub use process::{lines, output, spawn};
 pub use services::{
     AccessPoint, Action, Apps, Audio, Battery, Bluetooth, BluetoothDevice, Brightness, Cpu,
     DesktopApp, Link, Lock, Media, MediaPlayer, Memory, Network, Notification, Notifications,
-    Palette, Pam, PamConfig, PamError, PamMessage, PamMessageKind, PamResult, Service, Urgency,
-    Workspace, Workspaces,
+    Palette, Pam, PamConfig, PamError, PamMessage, PamMessageKind, PamResult, Service, Stream,
+    Streams, Urgency, Workspace, Workspaces,
 };
 pub use style::{Fill, Image, Mask, Radius, Shadow};
 pub use widgets::{
