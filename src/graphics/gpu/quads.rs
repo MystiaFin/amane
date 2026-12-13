@@ -35,9 +35,7 @@ struct Run {
  */
 pub struct Quads {
     pipeline: RenderPipeline,
-    pipeline_no_storage_buffers: RenderPipeline,
     erase_pipeline: RenderPipeline,
-    erase_pipeline_no_storage_buffers: RenderPipeline,
     inputs: BindGroupLayout,
     picture_inputs: BindGroupLayout,
 

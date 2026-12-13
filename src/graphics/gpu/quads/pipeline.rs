@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
 use vello::wgpu::{
-    AddressMode, BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout,
+    Adapter, AddressMode, BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout,
     BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingResource, BindingType, BlendState,
-    BufferBindingType, ColorTargetState, ColorWrites, Device, FilterMode, FragmentState,
-    MipmapFilterMode, PipelineLayoutDescriptor, Queue, RenderPipelineDescriptor, Sampler,
-    SamplerBindingType, SamplerDescriptor, ShaderStages, Texture, TextureFormat, TextureSampleType,
-    TextureViewDimension, VertexState, include_wgsl,
+    BufferBindingType, ColorTargetState, ColorWrites, Device, DownlevelFlags, FilterMode,
+    FragmentState, MipmapFilterMode, PipelineLayoutDescriptor, Queue, RenderPipelineDescriptor,
+    Sampler, SamplerBindingType, SamplerDescriptor, ShaderStages, Texture, TextureFormat,
+    TextureSampleType, TextureViewDimension, VertexState, include_wgsl,
 };
 
 use crate::graphics::gpu::atlas::Atlas;
@@ -40,19 +40,18 @@ struct Quad {
     inner_radius: Vec4f32,
 }
 impl Quads {
-    pub fn new(device: &Device, queue: &Queue) -> Self {
-        let storage_buffers_ok = device.limits().max_storage_buffers_per_shader_stage > 0;
-
-        let inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+    pub fn new(device: &Device, queue: &Queue, adapter: &Adapter) -> Self {
+        let storage_buffers_ok = false;
+        let mut inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
-            entries: &[quads_entry(), canvas_entry(), texture_entry(2, false)],
+            entries: &[canvas_entry(), texture_entry(2, false)],
         });
-        let inputs_without_storage_buffers =
-            device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+        if (storage_buffers_ok) {
+            inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
                 label: None,
-                entries: &[canvas_entry(), texture_entry(2, false)],
+                entries: &[quads_entry(), canvas_entry(), texture_entry(2, false)],
             });
-
+        }
         let picture_inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
             entries: &[texture_entry(0, true), sampler_entry()],
@@ -63,21 +62,15 @@ impl Quads {
             bind_group_layouts: &[Some(&inputs), Some(&picture_inputs)],
             immediate_size: 0,
         });
-        let layout_without_storage_buffers =
-            device.create_pipeline_layout(&PipelineLayoutDescriptor {
-                label: None,
-                bind_group_layouts: &[Some(&inputs_without_storage_buffers), Some(&picture_inputs)],
-                immediate_size: 0,
-            });
         let module = device.create_shader_module(include_wgsl!("../quads.wgsl"));
         let module_no_storage =
             device.create_shader_module(include_wgsl!("../quads_no_storage.wgsl"));
 
         // the canvas holds premultiplied colors, so the quads land on it the same way
-        let mut pipeline = |blend| {
+        let mut pipeline: Box<dyn Fn(BlendState) -> wgpu::RenderPipeline> = Box::new(|blend| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: None,
-                layout: Some(&layout_without_storage_buffers),
+                layout: Some(&layout),
                 vertex: VertexState {
                     module: &module_no_storage,
                     entry_point: Some("vertex"),
@@ -138,7 +131,7 @@ impl Quads {
                 depth_stencil: None,
                 multisample: Default::default(),
                 fragment: Some(FragmentState {
-                    module: &module,
+                    module: &module_no_storage,
                     entry_point: Some("fragment"),
                     compilation_options: Default::default(),
                     targets: &[Some(ColorTargetState {
@@ -150,9 +143,9 @@ impl Quads {
                 multiview_mask: None,
                 cache: None,
             })
-        };
+        });
         if storage_buffers_ok {
-            pipeline = |blend| {
+            pipeline = Box::new(|blend| {
                 device.create_render_pipeline(&RenderPipelineDescriptor {
                     label: None,
                     layout: Some(&layout),
@@ -178,15 +171,11 @@ impl Quads {
                     multiview_mask: None,
                     cache: None,
                 })
-            };
+            });
         }
-
         let erase_pipeline = pipeline(super::super::cut::erase_blend());
         let pipeline = pipeline(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
-        let erase_pipeline_no_storage_buffers =
-            pipeline_no_storage_buffers(super::super::cut::erase_blend());
-        let pipeline_no_storage_buffers =
-            pipeline_no_storage_buffers(BlendState::PREMULTIPLIED_ALPHA_BLENDING);
+
         // smooth between pixels and between the prepared sizes
         let sampler = device.create_sampler(&SamplerDescriptor {
             address_mode_u: AddressMode::ClampToEdge,
@@ -204,9 +193,7 @@ impl Quads {
 
         Self {
             pipeline,
-            pipeline_no_storage_buffers,
             erase_pipeline,
-            erase_pipeline_no_storage_buffers,
             inputs,
             picture_inputs,
             storage_buffers_ok,

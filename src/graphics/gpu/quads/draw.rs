@@ -16,7 +16,7 @@ impl Quads {
 
     // draws everything gathered onto the canvas, over what is already there
     pub fn draw(&mut self, device: &Device, encoder: &mut CommandEncoder, canvas: &Texture) {
-        if (self.using_storage_buffers()) {
+        if self.using_storage_buffers() {
             self.draw_with(device, encoder, canvas, false);
         } else {
             self.draw_with_no_storage_buffers(device, encoder, canvas, false);
@@ -33,7 +33,11 @@ impl Quads {
     ) {
         self.mask(shape, strength);
 
-        self.draw_with(device, encoder, canvas, true);
+        if self.using_storage_buffers() {
+            self.draw_with(device, encoder, canvas, true);
+        } else {
+            self.draw_with_no_storage_buffers(device, encoder, canvas, true);
+        }
     }
     fn draw_with_no_storage_buffers(
         &mut self,
@@ -104,11 +108,7 @@ impl Quads {
                 ..Default::default()
             });
 
-            pass.set_pipeline(if erase {
-                &self.erase_pipeline_no_storage_buffers
-            } else {
-                &self.pipeline_no_storage_buffers
-            });
+            pass.set_pipeline(&self.pipeline);
 
             pass.set_bind_group(0, &inputs, &[]);
             pass.set_vertex_buffer(0, quads.slice(..));
@@ -198,11 +198,7 @@ impl Quads {
                 ..Default::default()
             });
 
-            pass.set_pipeline(if erase {
-                &self.erase_pipeline
-            } else {
-                &self.pipeline
-            });
+            pass.set_pipeline(&self.pipeline);
 
             pass.set_bind_group(0, &inputs, &[]);
 
@@ -246,7 +242,7 @@ mod tests {
             wait(adapter.request_device(&DeviceDescriptor::default())).expect("failed to open gpu");
         let canvas = texture::canvas(&device, 16, 16);
 
-        let mut quads = Quads::new(&device, &queue);
+        let mut quads = Quads::new(&device, &queue, &adapter);
 
         // every pass shares one encoder, like a real frame
         let mut encoder = device.create_command_encoder(&Default::default());

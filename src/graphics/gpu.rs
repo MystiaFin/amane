@@ -129,7 +129,7 @@ impl Gpu {
         let box_blur = Pass::new(&device, "box_blur", TextureFormat::Rgba8Unorm, None);
         let erase = cut::erase(&device);
 
-        let quads = quads::Quads::new(&device, &queue);
+        let quads = quads::Quads::new(&device, &queue, &adapter);
 
         Self {
             device,
