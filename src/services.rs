@@ -5,6 +5,7 @@ mod bluetooth;
 mod brightness;
 mod clipboard;
 mod cpu;
+mod greetd;
 mod lock;
 mod media;
 mod memory;
