@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use amane::{App, Color, Full, Layer, LayerWindow, Parent, Rectangle, Service, Text, Vertical};
-use chrono::Local;
 
 struct Clock {
     time: String,
@@ -28,7 +27,7 @@ impl Service for Clock {
 }
 
 fn read_time() -> String {
-    Local::now().format("%H:%M:%S").to_string()
+    amane::output("date +%H:%M:%S")
 }
 
 fn main() {
