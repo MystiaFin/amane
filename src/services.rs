@@ -33,6 +33,9 @@ pub use bluetooth::{Bluetooth, BluetoothDevice};
 pub use brightness::Brightness;
 pub use clipboard::Clipboard;
 pub use cpu::Cpu;
+pub use greetd::{
+    AuthenticationMessage, AuthenticationMessageType, Greetd, GreetdConnection, GreetdStatus,
+};
 pub use lock::Lock;
 pub use media::{Media, MediaPlayer};
 pub use memory::Memory;
