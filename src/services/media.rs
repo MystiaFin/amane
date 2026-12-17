@@ -76,6 +76,10 @@ impl Media {
         self.active().map_or("", MediaPlayer::artist)
     }
 
+    pub fn album(&self) -> &str {
+        self.active().map_or("", MediaPlayer::album)
+    }
+
     // usually a file:// or https:// link to the cover
     pub fn art_url(&self) -> &str {
         self.active().map_or("", MediaPlayer::art_url)

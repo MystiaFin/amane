@@ -16,6 +16,7 @@ pub struct MediaPlayer {
 
     pub(crate) title: String,
     pub(crate) artist: String,
+    pub(crate) album: String,
     pub(crate) art_url: String,
 
     pub(crate) playing: bool,
@@ -35,6 +36,7 @@ impl MediaPlayer {
 
             title: String::from(metadata.get("xesam:title").text()),
             artist: first_artist(metadata.get("xesam:artist")),
+            album: String::from(metadata.get("xesam:album").text()),
             art_url: String::from(metadata.get("mpris:artUrl").text()),
 
             playing: properties.get("PlaybackStatus").text() == "Playing",
@@ -58,6 +60,10 @@ impl MediaPlayer {
 
     pub fn artist(&self) -> &str {
         &self.artist
+    }
+
+    pub fn album(&self) -> &str {
+        &self.album
     }
 
     // usually a file:// or https:// link to the cover
