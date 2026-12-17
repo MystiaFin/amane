@@ -103,7 +103,7 @@ Drawing is split in two, so no code outside `src/graphics/gpu/` knows how pixels
 
 The `Renderer` in `src/graphics/renderer.rs` is a recorder. It holds a list of `Command`s and the current transform, with the window's scale already in it. Widgets call methods like `rectangle`, `border` and `text`, and each one pushes one command, or none if nothing would show.
 
-The `Gpu` in `src/graphics/gpu.rs` draws that list onto a canvas texture, then copies the canvas into the window. Every window has its own `Gpu`, but they all share one GPU device and one vello renderer, opened by the first window (`src/graphics/gpu/shared.rs`). Separate devices would be separate GPU contexts that the driver has to switch between, and each one would compile every shader again.
+The `Gpu` in `src/graphics/gpu.rs` draws that list onto a canvas texture, then copies the canvas into the window. Every window has its own `Gpu`, but they all share one GPU device, opened by the first window, and one vello renderer, started the first time any window draws something only vello can (`src/graphics/gpu/shared.rs`). Separate devices would be separate GPU contexts that the driver has to switch between, and each one would compile every shader again.
 
 The `Gpu` walks the commands in `src/graphics/gpu/paint.rs` and sends each one to the cheapest engine that can draw it. Rectangles, borders, letters and images go to Amane's own quad pipeline (`quads.wgsl`), as long as they aren't rotated. That's most of what a shell draws, and plain triangles are much faster than vector shapes. Everything else (paths, strokes, gradients, shadows) goes to vello. To keep the order right, whichever engine was collecting work draws it before the other one takes over.
 
