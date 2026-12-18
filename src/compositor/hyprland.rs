@@ -178,14 +178,13 @@ fn parse(workspaces: &str, monitors: &str) -> Option<Vec<Workspace>> {
     let mut list = Vec::new();
 
     for workspace in workspaces.as_array()? {
-        let id = workspace["id"].as_i64()?;
         let name = workspace["name"].as_str()?;
 
         // special workspaces, like the scratchpad, have no place in a bar
         if name == "special" || name.starts_with("special:") {
             continue;
         }
-
+        let id = workspace["id"].as_i64()?;
         // unnamed workspaces are named after their id
         let named = name != id.to_string();
 
