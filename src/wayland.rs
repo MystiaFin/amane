@@ -1,3 +1,4 @@
+mod clipboard;
 mod compositor;
 mod dropped;
 mod keyboard;
@@ -15,10 +16,15 @@ mod update;
 mod wake;
 mod windows;
 
+use smithay_client_toolkit::reexports::protocols::ext::data_control::v1::client::{
+    ext_data_control_device_v1::ExtDataControlDeviceV1,
+    ext_data_control_manager_v1::ExtDataControlManagerV1,
+};
 use smithay_client_toolkit::reexports::protocols::wp::{
     fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
     viewporter::client::wp_viewporter::WpViewporter,
 };
+use smithay_client_toolkit::reexports::protocols_misc::zwp_input_method_v2::client::zwp_input_method_manager_v2::ZwpInputMethodManagerV2;
 use smithay_client_toolkit::{
     compositor::CompositorState,
     data_device_manager::{DataDeviceManagerState, data_device::DataDevice},
@@ -43,6 +49,7 @@ use crate::scale::ScaleFactor;
 use crate::window::NamedWindow;
 use crate::{Cursor, LayerWindow, Monitor};
 
+use clipboard::ClipboardPaste;
 use surface::{OpenWindow, View};
 
 struct WaylandState {
@@ -87,6 +94,16 @@ struct WaylandState {
     // files dragged in from other programs, none when the compositor lacks it
     data_device_manager: Option<DataDeviceManagerState>,
     data_device: Option<DataDevice>,
+
+    // sees and sets the clipboard without focus, none when the compositor lacks it
+    clipboard_manager: Option<ExtDataControlManagerV1>,
+    clipboard_device: Option<ExtDataControlDeviceV1>,
+
+    // types a clipboard entry into the focused app, none when the compositor lacks it
+    input_method_manager: Option<ZwpInputMethodManagerV2>,
+
+    // the paste being typed, which holds the seat's only input method until it's done
+    clipboard_paste: Option<ClipboardPaste>,
 
     // what the pointer was last set to on one of the windows, none after it leaves
     cursor_shown: Option<Cursor>,
@@ -133,6 +150,10 @@ impl WaylandApp {
 
         let data_device_manager = DataDeviceManagerState::bind(&globals, &qh).ok();
 
+        let clipboard_manager = globals.bind(&qh, 1..=1, ()).ok();
+
+        let input_method_manager = globals.bind(&qh, 1..=1, ()).ok();
+
         // windows per monitor are opened once the compositor describes each monitor
         let mut state = WaylandState {
             windows: Vec::new(),
@@ -167,10 +188,21 @@ impl WaylandApp {
             data_device_manager,
             data_device: None,
 
+            clipboard_manager,
+            clipboard_device: None,
+
+            input_method_manager,
+            clipboard_paste: None,
+
             qh,
 
             running: true,
         };
+
+        // seats that exist at startup never reach new_seat
+        for seat in state.seat.seats() {
+            state.create_clipboard_device(&seat);
+        }
 
         for view in views {
             state.open(View::Plain(view), None);
