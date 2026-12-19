@@ -28,7 +28,6 @@ libpulse-binding = "2.30"
 resvg = { version = "0.48.1", default-features = false }
 
 [dev-dependencies]
-chrono = "0.4"
 
 [lints.clippy]
 # keep the zero-denominator guard explicit
