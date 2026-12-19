@@ -1,8 +1,8 @@
 use wgpu::{
-    ColorTargetState, Device, FragmentState, LoadOp, Operations, Queue, RenderPassColorAttachment,
-    RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, StoreOp, TextureFormat,
-    TextureView, VertexState,
+    BufferUsages, ColorTargetState, Device, FragmentState, LoadOp, Operations, Queue, RenderPassColorAttachment, RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, StoreOp, TextureFormat, TextureView, VertexState,
 };
+
+use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 // draws a window's commands with wgpu
 pub struct Painter {
@@ -24,6 +24,12 @@ impl Painter {
 
             color_in_bytes.extend_from_slice(&bytes);
         }
+
+        let color_buffer = device.create_buffer_init(&BufferInitDescriptor {
+            label: Some("colors"),
+            contents: &color_in_bytes,
+            usage: BufferUsages::VERTEX,
+        });
 
         let shader = device.create_shader_module(wgpu::include_wgsl!("painter/boxes.wgsl"));
 
