@@ -144,8 +144,9 @@ mod tests {
     use std::sync::mpsc;
 
     use vello::wgpu::{
-        BufferDescriptor, BufferUsages, DeviceDescriptor, Extent3d, Instance, InstanceDescriptor,
-        MapMode, PollType, RequestAdapterOptions, TexelCopyBufferInfo, TexelCopyBufferLayout,
+        BufferDescriptor, BufferUsages, DeviceDescriptor, DownlevelFlags, Extent3d, Instance,
+        InstanceDescriptor, MapMode, PollType, RequestAdapterOptions, TexelCopyBufferInfo,
+        TexelCopyBufferLayout,
     };
 
     use crate::graphics::gpu::wait::wait;
@@ -164,10 +165,15 @@ mod tests {
             wait(adapter.request_device(&DeviceDescriptor::default())).expect("failed to open gpu");
         let canvas = texture::canvas(&device, 16, 16);
 
+        let supports_vertex_storage = adapter
+            .get_downlevel_capabilities()
+            .flags
+            .contains(DownlevelFlags::VERTEX_STORAGE);
+
         let mut quads = Quads::new(
             &device,
             &queue,
-            if device.limits().max_storage_buffers_per_shader_stage > 0 {
+            if supports_vertex_storage {
                 Backend::STORAGE
             } else {
                 Backend::VERTEX
