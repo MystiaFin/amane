@@ -1,5 +1,10 @@
 // rounded rectangles, borders, letters and images, each drawn as one quad of two triangles
 
+// what kind of quad it is, the same numbers as SHAPE, LETTER and PICTURE in quads.rs
+const KIND_SHAPE: f32 = 0.0;
+const KIND_LETTER: f32 = 1.0;
+const KIND_PICTURE: f32 = 2.0;
+
 struct Quad {
     // where it is on the canvas, in pixels: x, y, width, height
     @location(0) rect: vec4<f32>,
@@ -26,17 +31,23 @@ struct Quad {
     @location(8) inner_radius: vec4<f32>,
 }
 
-
-@group(0) @binding(1) var<uniform> canvas: vec4<f32>;
+@group(0) @binding(1) var<uniform> canvas_size: vec4<f32>;
 @group(0) @binding(2) var atlas: texture_2d<f32>;
 
 @group(1) @binding(0) var picture: texture_2d<f32>;
 @group(1) @binding(1) var picture_sampler: sampler;
 
-struct VertexOutput {
-    @builtin(position) position: vec4<f32>,
-    @location(0) point: vec2<f32>,
-    @location(1) source: vec2<f32>,
+// what the vertex step hands on to every pixel of the quad
+struct Pixel {
+    // where the gpu puts it, -1 to 1 across the canvas
+    @builtin(position) gpu_position: vec4<f32>,
+
+    // where it is on the canvas, in pixels
+    @location(0) canvas_point: vec2<f32>,
+
+    // where it reads from in the atlas or the image
+    @location(1) source_point: vec2<f32>,
+
     @location(2) rect: vec4<f32>,
     @location(3) clip: vec4<f32>,
     @location(4) color: vec4<f32>,
@@ -48,8 +59,9 @@ struct VertexOutput {
 }
 
 @vertex
-fn vertex(@builtin(vertex_index) vertex: u32, quad: Quad) -> VertexOutput {
-   var corners = array<vec2<f32>, 6>(
+fn vertex(@builtin(vertex_index) vertex: u32, quad: Quad) -> Pixel {
+    // the two triangles' corners, from 0 to 1 across the quad
+    var corners = array<vec2<f32>, 6>(
         vec2<f32>(0.0, 0.0),
         vec2<f32>(1.0, 0.0),
         vec2<f32>(0.0, 1.0),
@@ -61,101 +73,147 @@ fn vertex(@builtin(vertex_index) vertex: u32, quad: Quad) -> VertexOutput {
     let corner = corners[vertex];
 
     // a shape's soft edge reaches half a pixel past it, letters and images fill theirs exactly
-    var grow = 1.0;
+    var margin = 1.0;
 
-    if quad.shape.w != 0.0 {
-        grow = 0.0;
+    if quad.shape.w != KIND_SHAPE {
+        margin = 0.0;
     }
 
-    let point = quad.rect.xy - grow + corner * (quad.rect.zw + grow * 2.0);
+    let grown_position = quad.rect.xy - margin;
+    let grown_size = quad.rect.zw + margin * 2.0;
 
-    let size = canvas.xy;
+    let canvas_point = grown_position + corner * grown_size;
 
-    var out: VertexOutput;
+    // the gpu wants -1 to 1 from left to right, and 1 to -1 from top to bottom
+    let gpu_x = canvas_point.x / canvas_size.x * 2.0 - 1.0;
+    let gpu_y = 1.0 - canvas_point.y / canvas_size.y * 2.0;
 
-    out.position = vec4<f32>(point.x / size.x * 2.0 - 1.0, 1.0 - point.y / size.y * 2.0, 0.0, 1.0);
-    out.point = point;
-    out.source = mix(quad.source.xy, quad.source.zw, corner);
-    out.rect = quad.rect;
-    out.clip = quad.clip;
-    out.color = quad.color;
-    out.shape = quad.shape;
-    out.inner_clip = quad.inner_clip;
-    out.radius = quad.radius;
-    out.clip_radius = quad.clip_radius;
-    out.inner_radius = quad.inner_radius;
-    return out;
+    var pixel: Pixel;
+
+    pixel.gpu_position = vec4<f32>(gpu_x, gpu_y, 0.0, 1.0);
+    pixel.canvas_point = canvas_point;
+    pixel.source_point = mix(quad.source.xy, quad.source.zw, corner);
+    pixel.rect = quad.rect;
+    pixel.clip = quad.clip;
+    pixel.color = quad.color;
+    pixel.shape = quad.shape;
+    pixel.inner_clip = quad.inner_clip;
+    pixel.radius = quad.radius;
+    pixel.clip_radius = quad.clip_radius;
+    pixel.inner_radius = quad.inner_radius;
+
+    return pixel;
 }
 
-// how far point is outside the rounded rectangle, negative inside;
-// radius holds the corners clockwise from the top left
-fn rounded_rectangle(point: vec2<f32>, rect: vec4<f32>, radius: vec4<f32>) -> f32 {
-    let half = rect.zw * 0.5;
-    let center = rect.xy + half;
+// how far point is from the rounded rectangle's edge, below zero inside
+fn distance_to_rounded_rectangle(
+    point: vec2<f32>,
+    position: vec2<f32>,
+    size: vec2<f32>,
+    radius: vec4<f32>,
+) -> f32 {
+    let half_size = size * 0.5;
+    let middle = position + half_size;
 
-    let from_center = point - center;
+    let from_middle = point - middle;
 
     // the corner of the quarter the point is in, y grows downward
-    let side = select(radius.xw, radius.yz, from_center.x > 0.0);
-    let corner = select(side.x, side.y, from_center.y > 0.0);
+    let on_right = from_middle.x > 0.0;
+    let on_bottom = from_middle.y > 0.0;
 
-    let safe_radius = clamp(corner, 0.0, min(half.x, half.y));
+    let top_radius = select(radius.x, radius.y, on_right);
+    let bottom_radius = select(radius.w, radius.z, on_right);
+    let corner_radius = select(top_radius, bottom_radius, on_bottom);
 
-    let offset = abs(from_center) - half + safe_radius;
+    // a corner can't be rounder than half the shorter side
+    let safe_radius = clamp(corner_radius, 0.0, min(half_size.x, half_size.y));
 
-    let inside = min(max(offset.x, offset.y), 0.0);
-    let outside = length(max(offset, vec2<f32>(0.0)));
+    // how far past the edge on each side, with the edge pulled in by the corner
+    let past_edge = abs(from_middle) - half_size + safe_radius;
+
+    let inside = min(max(past_edge.x, past_edge.y), 0.0);
+    let outside = length(max(past_edge, vec2<f32>(0.0)));
 
     return inside + outside - safe_radius;
 }
 
-// one pixel of soft edge
+// how much of the pixel the shape covers, 0 to 1
 fn coverage(distance: f32) -> f32 {
     return clamp(0.5 - distance, 0.0, 1.0);
 }
 
 @fragment
-fn fragment(corner: VertexOutput) -> @location(0) vec4<f32> {
-   // sampled for every quad, since sampling has to happen outside of branches
-    let image = textureSample(picture, picture_sampler, corner.source);
+fn fragment(pixel: Pixel) -> @location(0) vec4<f32> {
+    // sampled for every quad, since sampling has to happen outside of branches
+    let picture_color = textureSample(picture, picture_sampler, pixel.source_point);
 
-    let outer_clip = coverage(rounded_rectangle(corner.point, corner.clip, corner.clip_radius));
-    let inner_clip = coverage(rounded_rectangle(corner.point, corner.inner_clip, corner.inner_radius));
+    // how much each clip lets the pixel show, 0 to 1
+    let outer_clip_distance = distance_to_rounded_rectangle(
+        pixel.canvas_point,
+        pixel.clip.xy,
+        pixel.clip.zw,
+        pixel.clip_radius,
+    );
 
-    let clip = outer_clip * inner_clip;
+    let inner_clip_distance = distance_to_rounded_rectangle(
+        pixel.canvas_point,
+        pixel.inner_clip.xy,
+        pixel.inner_clip.zw,
+        pixel.inner_radius,
+    );
+
+    let clip_shows = coverage(outer_clip_distance) * coverage(inner_clip_distance);
 
     // images hold premultiplied colors already, the color's alpha fades them
-    if corner.shape.w == 2.0 {
-        return image * corner.color.a * clip;
+    if pixel.shape.w == KIND_PICTURE {
+        return picture_color * pixel.color.a * clip_shows;
     }
 
-    var amount = 0.0;
+    // how much of the pixel the letter or shape covers, 0 to 1
+    var covered = 0.0;
 
-    if corner.shape.w == 1.0 {
-        amount = textureLoad(atlas, vec2<i32>(floor(corner.source)), 0).r;
+    if pixel.shape.w == KIND_LETTER {
+        let atlas_texel = vec2<i32>(floor(pixel.source_point));
+
+        covered = textureLoad(atlas, atlas_texel, 0).r;
     } else {
-        amount = coverage(rounded_rectangle(corner.point, corner.rect, corner.radius));
+        let distance = distance_to_rounded_rectangle(
+            pixel.canvas_point,
+            pixel.rect.xy,
+            pixel.rect.zw,
+            pixel.radius,
+        );
 
-        let thickness = corner.shape.x;
+        covered = coverage(distance);
+
+        let thickness = pixel.shape.x;
 
         // a border is the shape minus the same shape pulled in by the thickness
         if thickness > 0.0 {
-            let inner = vec4<f32>(corner.rect.xy + thickness, corner.rect.zw - thickness * 2.0);
-            let inner_radius = max(corner.radius - thickness, vec4<f32>(0.0));
+            let hole_position = pixel.rect.xy + thickness;
+            let hole_size = pixel.rect.zw - thickness * 2.0;
+            let hole_radius = max(pixel.radius - thickness, vec4<f32>(0.0));
 
             var hole = 0.0;
 
-            if inner.z > 0.0 && inner.w > 0.0 {
-                hole = coverage(rounded_rectangle(corner.point, inner, inner_radius));
+            if hole_size.x > 0.0 && hole_size.y > 0.0 {
+                let hole_distance = distance_to_rounded_rectangle(
+                    pixel.canvas_point,
+                    hole_position,
+                    hole_size,
+                    hole_radius,
+                );
+
+                hole = coverage(hole_distance);
             }
 
-            amount = amount * (1.0 - hole);
+            covered = covered * (1.0 - hole);
         }
     }
 
-    amount = amount * clip;
+    covered = covered * clip_shows;
 
-    let alpha = corner.color.a * amount;
+    let alpha = pixel.color.a * covered;
 
-    return vec4<f32>(corner.color.rgb * alpha, alpha);
+    return vec4<f32>(pixel.color.rgb * alpha, alpha);
 }

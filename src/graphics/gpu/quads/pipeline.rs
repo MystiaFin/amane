@@ -186,6 +186,8 @@ fn sampler_entry() -> BindGroupLayoutEntry {
     }
 }
 type Vec4f32 = [f32; 4];
+//only used for quad layout
+#[allow(dead_code)]
 struct ShaderIn {
     rect: Vec4f32,
     clip: Vec4f32,

@@ -113,7 +113,11 @@ impl Quads {
                 color_attachments: &[Some(attachment)],
                 ..Default::default()
             });
-            pass.set_pipeline(&self.pipeline);
+            pass.set_pipeline(if erase {
+                &self.erase_pipeline
+            } else {
+                &self.pipeline
+            });
 
             pass.set_bind_group(0, &inputs, &[]);
             if matches!(self.backend, Backend::VERTEX) {

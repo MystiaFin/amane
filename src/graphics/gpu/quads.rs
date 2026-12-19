@@ -28,7 +28,9 @@ struct Run {
     count: u32,
 }
 
-// storage uses ssbos vertex only uses vertex buffers which are needed on many older gpus that dont support ssbos.
+// storage uses ssbos vertex only uses vertex buffers which are needed on many older gpus that dont support ssbos
+// storage is unused until limit detection picks it
+#[allow(dead_code)]
 pub enum Backend {
     STORAGE,
     VERTEX,
