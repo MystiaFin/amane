@@ -129,7 +129,15 @@ impl Gpu {
         let box_blur = Pass::new(&device, "box_blur", TextureFormat::Rgba8Unorm, None);
         let erase = cut::erase(&device);
 
-        let quads = quads::Quads::new(&device, &queue, Backend::VERTEX);
+        let quads = quads::Quads::new(
+            &device,
+            &queue,
+            if device.limits().max_storage_buffers_per_shader_stage > 0 {
+                Backend::STORAGE
+            } else {
+                Backend::VERTEX
+            },
+        );
 
         Self {
             device,

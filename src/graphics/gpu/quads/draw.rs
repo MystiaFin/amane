@@ -168,9 +168,9 @@ mod tests {
             &device,
             &queue,
             if device.limits().max_storage_buffers_per_shader_stage > 0 {
-                Backend::VERTEX
-            } else {
                 Backend::STORAGE
+            } else {
+                Backend::VERTEX
             },
         );
 
