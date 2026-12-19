@@ -40,8 +40,8 @@ use vello::wgpu::{
     TextureFormat,
 };
 
+use crate::graphics::gpu::quads::Backend;
 use crate::graphics::image::Bitmap;
-
 use pass::Pass;
 use shader::Shader;
 use shared::Shared;
@@ -129,7 +129,7 @@ impl Gpu {
         let box_blur = Pass::new(&device, "box_blur", TextureFormat::Rgba8Unorm, None);
         let erase = cut::erase(&device);
 
-        let quads = quads::Quads::new(&device, &queue, &adapter);
+        let quads = quads::Quads::new(&device, &queue, Backend::VERTEX);
 
         Self {
             device,

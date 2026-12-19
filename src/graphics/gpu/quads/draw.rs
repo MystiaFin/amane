@@ -1,10 +1,10 @@
+use crate::graphics::gpu::quads::Backend;
+use crate::graphics::gpu::texture;
 use vello::wgpu::util::{BufferInitDescriptor, DeviceExt};
 use vello::wgpu::{
     BindGroupDescriptor, BindGroupEntry, BindingResource, BufferUsages, CommandEncoder, Device,
     LoadOp, Operations, RenderPassColorAttachment, RenderPassDescriptor, StoreOp, Texture,
 };
-
-use crate::graphics::gpu::texture;
 
 use super::{Clip, Quads};
 
@@ -16,11 +16,7 @@ impl Quads {
 
     // draws everything gathered onto the canvas, over what is already there
     pub fn draw(&mut self, device: &Device, encoder: &mut CommandEncoder, canvas: &Texture) {
-        if self.using_storage_buffers() {
-            self.draw_with(device, encoder, canvas, false);
-        } else {
-            self.draw_with_no_storage_buffers(device, encoder, canvas, false);
-        }
+        self.draw_with(device, encoder, canvas, false);
     }
 
     pub fn erase(
@@ -33,97 +29,7 @@ impl Quads {
     ) {
         self.mask(shape, strength);
 
-        if self.using_storage_buffers() {
-            self.draw_with(device, encoder, canvas, true);
-        } else {
-            self.draw_with_no_storage_buffers(device, encoder, canvas, true);
-        }
-    }
-    fn draw_with_no_storage_buffers(
-        &mut self,
-        device: &Device,
-        encoder: &mut CommandEncoder,
-        canvas: &Texture,
-        erase: bool,
-    ) {
-        if self.waiting.is_empty() {
-            return;
-        }
-
-        let numbers: Vec<u8> = self
-            .waiting
-            .drain(..)
-            .flat_map(|value| value.to_ne_bytes())
-            .collect();
-
-        let quads = device.create_buffer_init(&BufferInitDescriptor {
-            label: None,
-            contents: &numbers,
-            usage: BufferUsages::VERTEX,
-        });
-
-        let size: Vec<u8> = [canvas.width() as f32, canvas.height() as f32, 0.0, 0.0]
-            .iter()
-            .flat_map(|value| value.to_ne_bytes())
-            .collect();
-
-        let size = device.create_buffer_init(&BufferInitDescriptor {
-            label: None,
-            contents: &size,
-            usage: BufferUsages::UNIFORM,
-        });
-
-        let atlas = texture::view(self.atlas.texture());
-
-        let inputs = device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &self.inputs,
-            entries: &[
-                BindGroupEntry {
-                    binding: 1,
-                    resource: size.as_entire_binding(),
-                },
-                BindGroupEntry {
-                    binding: 2,
-                    resource: BindingResource::TextureView(&atlas),
-                },
-            ],
-        });
-
-        let target = texture::view(canvas);
-
-        {
-            let attachment = RenderPassColorAttachment {
-                view: &target,
-                depth_slice: None,
-                resolve_target: None,
-                ops: Operations {
-                    load: LoadOp::Load,
-                    store: StoreOp::Store,
-                },
-            };
-
-            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                color_attachments: &[Some(attachment)],
-                ..Default::default()
-            });
-
-            pass.set_pipeline(&self.pipeline);
-
-            pass.set_bind_group(0, &inputs, &[]);
-            pass.set_vertex_buffer(0, quads.slice(..));
-            for run in self.runs.drain(..) {
-                let picture = run
-                    .picture
-                    .and_then(|key| self.pictures.get(&key))
-                    .unwrap_or(&self.blank);
-
-                pass.set_bind_group(1, picture, &[]);
-
-                // six corners make each quad's two triangles
-                pass.draw(0..6, run.first..run.first + run.count);
-            }
-        }
+        self.draw_with(device, encoder, canvas, true);
     }
     fn draw_with(
         &mut self,
@@ -145,7 +51,10 @@ impl Quads {
         let quads = device.create_buffer_init(&BufferInitDescriptor {
             label: None,
             contents: &numbers,
-            usage: BufferUsages::STORAGE,
+            usage: match self.backend {
+                Backend::VERTEX => BufferUsages::VERTEX,
+                Backend::STORAGE => BufferUsages::STORAGE,
+            },
         });
 
         let size: Vec<u8> = [canvas.width() as f32, canvas.height() as f32, 0.0, 0.0]
@@ -164,20 +73,27 @@ impl Quads {
         let inputs = device.create_bind_group(&BindGroupDescriptor {
             label: None,
             layout: &self.inputs,
-            entries: &[
-                BindGroupEntry {
-                    binding: 0,
-                    resource: quads.as_entire_binding(),
-                },
-                BindGroupEntry {
+            entries: &{
+                let mut entrs = Vec::new();
+                match self.backend {
+                    Backend::STORAGE => {
+                        entrs.push(BindGroupEntry {
+                            binding: 0,
+                            resource: quads.as_entire_binding(),
+                        });
+                    }
+                    _ => {}
+                }
+                entrs.push(BindGroupEntry {
                     binding: 1,
                     resource: size.as_entire_binding(),
-                },
-                BindGroupEntry {
+                });
+                entrs.push(BindGroupEntry {
                     binding: 2,
                     resource: BindingResource::TextureView(&atlas),
-                },
-            ],
+                });
+                entrs
+            },
         });
 
         let target = texture::view(canvas);
@@ -197,10 +113,12 @@ impl Quads {
                 color_attachments: &[Some(attachment)],
                 ..Default::default()
             });
-
             pass.set_pipeline(&self.pipeline);
 
             pass.set_bind_group(0, &inputs, &[]);
+            if matches!(self.backend, Backend::VERTEX) {
+                pass.set_vertex_buffer(0, quads.slice(..));
+            }
 
             for run in self.runs.drain(..) {
                 let picture = run
@@ -242,7 +160,15 @@ mod tests {
             wait(adapter.request_device(&DeviceDescriptor::default())).expect("failed to open gpu");
         let canvas = texture::canvas(&device, 16, 16);
 
-        let mut quads = Quads::new(&device, &queue, &adapter);
+        let mut quads = Quads::new(
+            &device,
+            &queue,
+            if device.limits().max_storage_buffers_per_shader_stage > 0 {
+                Backend::VERTEX
+            } else {
+                Backend::STORAGE
+            },
+        );
 
         // every pass shares one encoder, like a real frame
         let mut encoder = device.create_command_encoder(&Default::default());
