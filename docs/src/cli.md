@@ -85,6 +85,11 @@ chrono = "0.4"
 
 The next `amane compile` or `amane dev` fetches and builds them. A relative `path = "..."` is read from your shell folder. After every good build, the resolved `Cargo.lock` is copied back next to your `Cargo.toml` when one exists there, so your versions stay pinned.
 
+Other crates handle themselves. Amane only keeps its own `amane` dependency pointed at the library and reads relative paths from your shell folder. Two things in your `Cargo.toml` are not used as written:
+
+- `[[bin]]` entries are replaced. Amane builds one binary from `src/main.rs`, and that is the one `amane run` starts.
+- In `[workspace]`, only `dependencies`, `package` and `lints` are kept, so `workspace = true` keeps working when those tables are in your shell's `Cargo.toml`. `members`, `exclude` and `default-members` are dropped, and a workspace root in a parent folder is not used.
+
 Most of what a shell needs is in the library already, so reach for a crate only when it isn't:
 
 - system data, through [Built-in Services](system.md)
