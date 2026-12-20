@@ -192,7 +192,7 @@ fn hash_folder(root: &Path, folder: &Path, hasher: &mut DefaultHasher) {
  * dependencies carry no debug info and the user's crate only line tables,
  * which keeps the binary small and the link on every save short.
  * dependencies skip incremental, they only rebuild when amane updates.
- * the empty workspace keeps cargo from joining a workspace in a parent folder
+ * the workspace table keeps cargo from joining a workspace in a parent folder
  */
 fn default_manifest(library: &str) -> String {
     format!(
@@ -253,9 +253,29 @@ fn build_project_manifest(
 
     ensure_profiles(&mut doc);
 
-    doc["workspace"] = toml_edit::Item::Table(toml_edit::Table::new());
+    keep_shared_workspace_tables(&mut doc);
 
     doc
+}
+
+/*
+ * the generated project is its own workspace root, so cargo never joins a workspace in a
+ * parent folder. the tables that reads out `workspace = true` stay, so a shell manifest that
+ * shares dependencies, package fields or lints keeps working; members are the shell's
+ * own business, the generated project has only the one package
+ */
+fn keep_shared_workspace_tables(doc: &mut toml_edit::DocumentMut) {
+    let mut workspace = toml_edit::Table::new();
+
+    if let Some(user) = doc.get("workspace").and_then(toml_edit::Item::as_table_like) {
+        for key in ["dependencies", "package", "lints"] {
+            if let Some(item) = user.get(key) {
+                workspace.insert(key, item.clone());
+            }
+        }
+    }
+
+    doc["workspace"] = toml_edit::Item::Table(workspace);
 }
 
 // amane always comes from the unpacked library, whatever the user's manifest says
@@ -443,6 +463,67 @@ path = "../another_local"
     }
 
     #[test]
+    fn shared_workspace_tables_stay_and_members_go() {
+        let manifest = r#"[package]
+name = "my-shell"
+version.workspace = true
+
+[dependencies]
+chrono = { workspace = true }
+local = { workspace = true }
+
+[workspace]
+members = ["crates/*"]
+exclude = ["old"]
+default-members = ["crates/a"]
+
+[workspace.package]
+version = "0.3.0"
+
+[workspace.dependencies]
+chrono = "0.4"
+local = { path = "./crates/local" }
+
+[workspace.lints.rust]
+unused = "warn"
+"#;
+
+        let doc: toml_edit::DocumentMut = manifest.parse().unwrap();
+        let base_dir = Path::new("/home/user/.config/amane");
+        let project_doc = build_project_manifest(
+            &doc,
+            "/home/user/.config/amane/src/main.rs",
+            "/cache/library",
+            base_dir,
+        );
+
+        let output = project_doc.to_string();
+        let workspace = &project_doc["workspace"];
+
+        assert!(workspace.get("dependencies").is_some());
+        assert!(workspace.get("package").is_some());
+        assert!(workspace.get("lints").is_some());
+
+        assert!(workspace.get("members").is_none());
+        assert!(workspace.get("exclude").is_none());
+        assert!(workspace.get("default-members").is_none());
+
+        // paths in the shared dependencies are read from the shell folder too
+        assert!(output.contains("/home/user/.config/amane/crates/local"));
+        assert!(output.contains(r#"chrono = "0.4""#));
+    }
+
+    #[test]
+    fn a_manifest_without_a_workspace_gets_an_empty_one() {
+        let doc: toml_edit::DocumentMut = "[package]\nname = \"x\"\n".parse().unwrap();
+        let project_doc = build_project_manifest(&doc, "/m.rs", "/cache/library", Path::new("/c"));
+
+        let workspace = project_doc["workspace"].as_table().unwrap();
+
+        assert!(workspace.is_empty());
+    }
+
+    #[test]
     fn test_comments_and_formatting_preserved() {
         let manifest = r#"# My custom shell configuration
 [package]
@@ -451,7 +532,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# Standard date/time library
 chrono = "0.4"
+# Serialization
 serde = { version = "1.0", features = ["derive"] }
 "#;
 
