@@ -1,10 +1,10 @@
+use crate::graphics::gpu::quads::Backend;
+use crate::graphics::gpu::texture;
 use vello::wgpu::util::{BufferInitDescriptor, DeviceExt};
 use vello::wgpu::{
     BindGroupDescriptor, BindGroupEntry, BindingResource, BufferUsages, CommandEncoder, Device,
     LoadOp, Operations, RenderPassColorAttachment, RenderPassDescriptor, StoreOp, Texture,
 };
-
-use crate::graphics::gpu::texture;
 
 use super::{Clip, Quads};
 
@@ -31,7 +31,6 @@ impl Quads {
 
         self.draw_with(device, encoder, canvas, true);
     }
-
     fn draw_with(
         &mut self,
         device: &Device,
@@ -52,7 +51,10 @@ impl Quads {
         let quads = device.create_buffer_init(&BufferInitDescriptor {
             label: None,
             contents: &numbers,
-            usage: BufferUsages::STORAGE,
+            usage: match self.backend {
+                Backend::VERTEX => BufferUsages::VERTEX,
+                Backend::STORAGE => BufferUsages::STORAGE,
+            },
         });
 
         let size: Vec<u8> = [canvas.width() as f32, canvas.height() as f32, 0.0, 0.0]
@@ -71,20 +73,27 @@ impl Quads {
         let inputs = device.create_bind_group(&BindGroupDescriptor {
             label: None,
             layout: &self.inputs,
-            entries: &[
-                BindGroupEntry {
-                    binding: 0,
-                    resource: quads.as_entire_binding(),
-                },
-                BindGroupEntry {
+            entries: &{
+                let mut entrs = Vec::new();
+                match self.backend {
+                    Backend::STORAGE => {
+                        entrs.push(BindGroupEntry {
+                            binding: 0,
+                            resource: quads.as_entire_binding(),
+                        });
+                    }
+                    _ => {}
+                }
+                entrs.push(BindGroupEntry {
                     binding: 1,
                     resource: size.as_entire_binding(),
-                },
-                BindGroupEntry {
+                });
+                entrs.push(BindGroupEntry {
                     binding: 2,
                     resource: BindingResource::TextureView(&atlas),
-                },
-            ],
+                });
+                entrs
+            },
         });
 
         let target = texture::view(canvas);
@@ -104,7 +113,6 @@ impl Quads {
                 color_attachments: &[Some(attachment)],
                 ..Default::default()
             });
-
             pass.set_pipeline(if erase {
                 &self.erase_pipeline
             } else {
@@ -112,6 +120,9 @@ impl Quads {
             });
 
             pass.set_bind_group(0, &inputs, &[]);
+            if matches!(self.backend, Backend::VERTEX) {
+                pass.set_vertex_buffer(0, quads.slice(..));
+            }
 
             for run in self.runs.drain(..) {
                 let picture = run
@@ -133,8 +144,9 @@ mod tests {
     use std::sync::mpsc;
 
     use vello::wgpu::{
-        BufferDescriptor, BufferUsages, DeviceDescriptor, Extent3d, Instance, InstanceDescriptor,
-        MapMode, PollType, RequestAdapterOptions, TexelCopyBufferInfo, TexelCopyBufferLayout,
+        BufferDescriptor, BufferUsages, DeviceDescriptor, DownlevelFlags, Extent3d, Instance,
+        InstanceDescriptor, MapMode, PollType, RequestAdapterOptions, TexelCopyBufferInfo,
+        TexelCopyBufferLayout,
     };
 
     use crate::graphics::gpu::wait::wait;
@@ -152,7 +164,21 @@ mod tests {
         let (device, queue) =
             wait(adapter.request_device(&DeviceDescriptor::default())).expect("failed to open gpu");
         let canvas = texture::canvas(&device, 16, 16);
-        let mut quads = Quads::new(&device, &queue);
+
+        let supports_vertex_storage = adapter
+            .get_downlevel_capabilities()
+            .flags
+            .contains(DownlevelFlags::VERTEX_STORAGE);
+
+        let mut quads = Quads::new(
+            &device,
+            &queue,
+            if supports_vertex_storage {
+                Backend::STORAGE
+            } else {
+                Backend::VERTEX
+            },
+        );
 
         // every pass shares one encoder, like a real frame
         let mut encoder = device.create_command_encoder(&Default::default());

@@ -28,6 +28,14 @@ struct Run {
     count: u32,
 }
 
+// storage uses ssbos vertex only uses vertex buffers which are needed on many older gpus that dont support ssbos
+// storage is unused until limit detection picks it
+#[allow(dead_code)]
+pub enum Backend {
+    STORAGE,
+    VERTEX,
+}
+
 /*
  * rounded rectangles, borders, letters and images gathered as they come and
  * drawn in one pass; this is most of what a shell shows, and the gpu draws
@@ -38,6 +46,8 @@ pub struct Quads {
     erase_pipeline: RenderPipeline,
     inputs: BindGroupLayout,
     picture_inputs: BindGroupLayout,
+
+    backend: Backend,
 
     sampler: Sampler,
 

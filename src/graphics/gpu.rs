@@ -36,12 +36,12 @@ use std::sync::Arc;
 
 use vello::peniko::ImageData;
 use vello::wgpu::{
-    BlendState, CommandEncoder, Device, Queue, Surface, SurfaceConfiguration, Texture,
-    TextureFormat,
+    BlendState, CommandEncoder, Device, DownlevelFlags, Queue, Surface, SurfaceConfiguration,
+    Texture, TextureFormat,
 };
 
+use crate::graphics::gpu::quads::Backend;
 use crate::graphics::image::Bitmap;
-
 use pass::Pass;
 use shader::Shader;
 use shared::Shared;
@@ -129,7 +129,13 @@ impl Gpu {
         let box_blur = Pass::new(&device, "box_blur", TextureFormat::Rgba8Unorm, None);
         let erase = cut::erase(&device);
 
-        let quads = quads::Quads::new(&device, &queue);
+        let supports_vertex_storage = adapter
+            .get_downlevel_capabilities()
+            .flags
+            .contains(DownlevelFlags::VERTEX_STORAGE);
+
+        let _ = supports_vertex_storage;
+        let quads = quads::Quads::new(&device, &queue, Backend::VERTEX);
 
         Self {
             device,
