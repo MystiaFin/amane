@@ -70,19 +70,31 @@ pub fn prepare() -> Option<PathBuf> {
     // the library's own lock file pins the versions amane was tested with
     let lock = fs::read(library_folder.join("Cargo.lock")).expect("failed to read library lock");
 
-    let lock_changed = clean_if_dependencies_changed(&lock, &project_folder);
+    let library_changed = update_stamp(&project_folder.join("library-hash"), hash_bytes(&lock));
 
     let project_lock = project_folder.join("Cargo.lock");
 
     // the user's lock wins, so their crates keep the versions they were built with
-    match fs::read(config.join("Cargo.lock")) {
-        Ok(user_lock) => write_if_changed(&project_lock, &user_lock),
-
-        Err(_) if lock_changed || !project_lock.exists() => {
-            write_if_changed(&project_lock, &lock);
+    let incoming = match fs::read(config.join("Cargo.lock")) {
+        Ok(user_lock) => {
+            write_if_changed(&project_lock, &user_lock);
+            user_lock
         }
 
-        Err(_) => {}
+        Err(_) if library_changed || !project_lock.exists() => {
+            write_if_changed(&project_lock, &lock);
+            lock
+        }
+
+        Err(_) => fs::read(&project_lock).unwrap_or(lock),
+    };
+
+    let lock_changed = update_stamp(&project_folder.join("lock-hash"), hash_bytes(&incoming));
+
+    // a new lock leaves the old build output behind, so only a new lock needs a clean
+    if library_changed || lock_changed {
+        // target is missing before the first build, so a failure here is fine
+        let _ = fs::remove_dir_all(project_folder.join("target"));
     }
 
     rebuild_if_swapped(&config, &source, &main, &project_folder);
@@ -90,16 +102,26 @@ pub fn prepare() -> Option<PathBuf> {
     Some(project_folder)
 }
 
-// keeps the lock file in the user's shell folder in sync when one exists
-pub fn sync_lock(config: &Path, project: &Path) {
-    let config_lock = config.join("Cargo.lock");
+// keeps the lock file in the user's shell folder in sync when one exists,
+// true when it wrote the user's lock
+pub fn sync_lock(config: &Path, project: &Path) -> bool {
     let project_lock = project.join("Cargo.lock");
 
-    if config_lock.exists() {
-        if let Ok(contents) = fs::read(&project_lock) {
-            write_if_changed(&config_lock, &contents);
-        }
+    let Ok(contents) = fs::read(&project_lock) else {
+        return false;
+    };
+
+    // remember the lock cargo actually resolved, so the next prepare does not clean
+    // the build output that this build just made
+    update_stamp(&project.join("lock-hash"), hash_bytes(&contents));
+
+    let config_lock = config.join("Cargo.lock");
+
+    if !config_lock.exists() {
+        return false;
     }
+
+    write_if_changed(&config_lock, &contents)
 }
 
 /*
@@ -129,26 +151,12 @@ fn rebuild_if_swapped(config: &Path, source: &Path, main: &Path, project: &Path)
     }
 }
 
-/*
- * cargo names every build output after a hash of its dependencies and settings,
- * so a new lock leaves all the old outputs behind and target grows forever.
- * source edits reuse the same names, so only a new lock needs a clean.
- * cargo rewrites the project's Cargo.lock itself, so the library's lock is
- * remembered as a hash instead of compared directly
- */
-fn clean_if_dependencies_changed(lock: &[u8], project: &Path) -> bool {
+fn hash_bytes(bytes: &[u8]) -> u64 {
     let mut hasher = DefaultHasher::new();
 
-    lock.hash(&mut hasher);
+    bytes.hash(&mut hasher);
 
-    if !update_stamp(&project.join("lock-hash"), hasher.finish()) {
-        return false;
-    }
-
-    // target is missing before the first build, so a failure here is fine
-    let _ = fs::remove_dir_all(project.join("target"));
-
-    true
+    hasher.finish()
 }
 
 // remembers the hash in the stamp file, true when it differs from the last one
@@ -377,12 +385,15 @@ fn ensure_profiles(doc: &mut toml_edit::DocumentMut) {
     doc["profile"]["dev"]["package"]["*"]["incremental"] = toml_edit::value(false);
 }
 
-fn write_if_changed(path: &Path, contents: &[u8]) {
+// true when the file was written
+fn write_if_changed(path: &Path, contents: &[u8]) -> bool {
     if fs::read(path).is_ok_and(|current| current == contents) {
-        return;
+        return false;
     }
 
     fs::write(path, contents).expect("failed to write project file");
+
+    true
 }
 
 #[cfg(test)]
