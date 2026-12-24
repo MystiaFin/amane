@@ -17,9 +17,10 @@ fn view() -> LayerWindow {
     let total = media.length().as_secs();
 
     let label = format!(
-        "{} - {}  {}:{:02} / {}:{:02}",
+        "{} - {} • {}  {}:{:02} / {}:{:02}",
         media.artist(),
         media.title(),
+        media.album(),
         seconds / 60,
         seconds % 60,
         total / 60,
