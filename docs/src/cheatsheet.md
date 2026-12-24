@@ -248,6 +248,7 @@ use amane::*;
 | `Palette` | `colors`, `dominant`, `accent`, `background`, `foreground`, `on_accent`, `light` | `open` |
 | [`Pam`](pam.md) | `active`, `messages`, `prompt`, `result` | `start`, `respond`, `abort` |
 | [`Lock`](lock_screen.md) | `checking`, `failed` | `start`, `unlock`, `authenticate`, `abort` |
+| [`Greetd`](greetd.md) | `connection`, `connected`, `status`, `message`, `error` | `connect`, `authenticate`, `respond`, `acknowledge`, `cancel`, `start_session` |
 
 ## Commands, files, IPC, D-Bus
 
