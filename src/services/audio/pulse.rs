@@ -10,6 +10,8 @@ use libpulse_binding::mainloop::standard::{IterateResult, Mainloop};
 use libpulse_binding::operation::{self, Operation};
 use libpulse_binding::volume::{ChannelVolumes, Volume};
 
+use crate::services::audio::streams::Stream;
+
 #[derive(Clone, Copy)]
 pub enum Device {
     // speakers or headphones
@@ -39,7 +41,7 @@ pub struct Level {
 
 // what pulse reports for a default device, before converting to percent
 #[derive(Clone, Copy)]
-struct Levels {
+pub(crate) struct Levels {
     volumes: ChannelVolumes,
     muted: bool,
 }
@@ -56,7 +58,7 @@ thread_local! {
  * runs work on this thread's connection, opened again when the sound server
  * went away, like when it restarts; with no sound server work gets the default
  */
-fn with_connection<T: Default>(work: impl FnOnce(&mut Connection) -> T) -> T {
+pub(crate) fn with_connection<T: Default>(work: impl FnOnce(&mut Connection) -> T) -> T {
     CONNECTION.with_borrow_mut(|slot| {
         let alive = slot.as_ref().is_some_and(Connection::ready);
 
@@ -121,6 +123,21 @@ pub fn set_muted(device: Device, muted: bool) {
     });
 }
 
+// reads the current state before flipping it, so quick clicks still toggle
+pub fn toggle_stream_mute(index: u32) {
+    with_connection(|connection| {
+        let Some(levels) = connection.stream_volume(index) else {
+            return;
+        };
+
+        let mut introspect = connection.context.introspect();
+
+        let operation = introspect.set_sink_input_mute(index, !levels.muted, None);
+
+        connection.wait(operation);
+    });
+}
+
 /*
  * calls changed after every change to an output, an input or the
  * default choice, and never returns; it keeps its own
@@ -129,7 +146,9 @@ pub fn set_muted(device: Device, muted: bool) {
 pub fn watch(mut changed: impl FnMut()) {
     loop {
         if let Some(connection) = Connection::open() {
-            follow(connection, &mut changed);
+            let interests =
+                InterestMaskSet::SINK | InterestMaskSet::SOURCE | InterestMaskSet::SERVER;
+            follow(connection, interests, &mut changed);
         }
 
         // the sound server is down or restarting, so it is tried again after a pause
@@ -137,8 +156,39 @@ pub fn watch(mut changed: impl FnMut()) {
     }
 }
 
+pub fn watch_streams(mut changed: impl FnMut()) {
+    loop {
+        if let Some(connection) = Connection::open() {
+            let interests = InterestMaskSet::SINK_INPUT | InterestMaskSet::SERVER;
+            follow(connection, interests, &mut changed);
+        }
+
+        // the sound server is down or restarting, so it is tried again after a pause
+        thread::sleep(RETRY);
+    }
+}
+
+pub fn set_stream_volume(volume: u8, index: u32) {
+    with_connection(|connection| {
+        let Some(levels) = connection.stream_volume(index) else {
+            return;
+        };
+
+        // every channel gets the same level, like a single volume slider does
+        let mut volumes = levels.volumes;
+        let channels = volumes.len();
+
+        volumes.set(channels, stream_level(volume));
+        let mut introspect = connection.context.introspect();
+
+        let operation = introspect.set_sink_input_volume(index, &volumes, None);
+
+        connection.wait(operation);
+    });
+}
+
 // returns once the connection breaks
-fn follow(mut connection: Connection, changed: &mut impl FnMut()) {
+fn follow(mut connection: Connection, interests: InterestMaskSet, changed: &mut impl FnMut()) {
     let dirty = Rc::new(Cell::new(false));
     let marked = Rc::clone(&dirty);
 
@@ -149,8 +199,6 @@ fn follow(mut connection: Connection, changed: &mut impl FnMut()) {
     connection
         .context
         .set_subscribe_callback(Some(Box::new(move |_, _, _| marked.set(true))));
-
-    let interests = InterestMaskSet::SINK | InterestMaskSet::SOURCE | InterestMaskSet::SERVER;
 
     connection.context.subscribe(interests, |_| {});
 
@@ -164,7 +212,7 @@ fn follow(mut connection: Connection, changed: &mut impl FnMut()) {
     }
 }
 
-struct Connection {
+pub(crate) struct Connection {
     mainloop: Mainloop,
     context: Context,
 }
@@ -255,6 +303,65 @@ impl Connection {
 
         matches!(result, IterateResult::Success(_))
     }
+
+    pub fn streams(&mut self) -> Vec<Stream> {
+        let found = Rc::new(RefCell::new(Vec::new()));
+        let slot = Rc::clone(&found);
+        let introspect = self.context.introspect();
+
+        let operation = introspect.get_sink_input_info_list(move |result| {
+            let ListResult::Item(info) = result else {
+                return;
+            };
+
+            let application = info
+                .proplist
+                .get_str("application.name")
+                .or_else(|| info.proplist.get_str("application.process.binary"))
+                .or_else(|| info.proplist.get_str("media.name"))
+                .unwrap_or_else(|| String::from("Unknown application"));
+
+            let title = info.proplist.get_str("media.name").unwrap_or_default();
+
+            slot.borrow_mut().push(Stream {
+                index: info.index,
+                application,
+                title,
+                volume: percent(info.volume.avg()),
+                muted: info.mute,
+                corked: info.corked,
+                has_volume: info.has_volume,
+            });
+        });
+
+        self.wait(operation);
+
+        Rc::try_unwrap(found)
+            .map(RefCell::into_inner)
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn stream_volume(&mut self, index: u32) -> Option<Levels> {
+        let found = Rc::new(Cell::new(None));
+        let slot = Rc::clone(&found);
+
+        let introspect = self.context.introspect();
+
+        let operation = introspect.get_sink_input_info(index, move |result| {
+            let ListResult::Item(info) = result else {
+                return;
+            };
+
+            slot.set(Some(Levels {
+                volumes: info.volume,
+                muted: info.mute,
+            }));
+        });
+
+        self.wait(operation);
+
+        found.take()
+    }
 }
 
 // pulse counts volume with 100% at Volume::NORMAL
@@ -271,4 +378,24 @@ fn level(percent: u8) -> Volume {
     let normal = Volume::NORMAL.0;
 
     Volume(u32::from(percent) * normal / 100)
+}
+
+// a stream slider stops at 100, like the default device slider
+fn stream_level(percent: u8) -> Volume {
+    level(percent.min(100))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stream_volume_stops_at_100_percent() {
+        assert_eq!(stream_level(255), stream_level(100));
+    }
+
+    #[test]
+    fn stream_volume_keeps_levels_below_100() {
+        assert_eq!(stream_level(35), level(35));
+    }
 }

@@ -50,6 +50,52 @@ fn scrolled(scroll: Scroll) {
 }
 ```
 
+## Per-app volume
+
+`Audio` controls the default speaker. To control individual programs, use `Streams`. It lists the playback streams the sound server knows about, and it updates when streams appear, disappear, or change.
+
+PulseAudio calls these **sink inputs**. One program can have several streams: a browser may have one for each tab that is playing, and a game may have separate music and voice streams. `Streams` exposes streams rather than programs. If you want one row per program, group the list by `application()`.
+
+```rust
+use amane::{Service, Streams};
+
+fn stream_labels() -> Vec<String> {
+    Streams::read()
+        .list()
+        .iter()
+        .map(|stream| {
+            format!(
+                "{} · {} · {}%",
+                stream.application(),
+                stream.title(),
+                stream.volume(),
+            )
+        })
+        .collect()
+}
+```
+
+Each `Stream` has these accessors:
+
+| Function | Gives |
+|---|---|
+| `index()` | the sound server's identifier for this stream |
+| `application()` | the program name, like "Firefox" |
+| `title()` | the media title, or an empty string when it has none |
+| `volume()` | volume, 0 to 100 |
+| `muted()` | `true` when the stream is muted |
+| `corked()` | `true` when the stream is paused or idle |
+| `has_volume()` | `false` when the stream does not support volume control |
+
+To change a stream, call `set_volume(volume)` or `toggle_mute()` on it from an input handler. Like the default-volume controls, they run on a background thread, and the new value appears when the sound server announces it:
+
+```rust
+stream.set_volume(50); // anything above 100 is treated as 100
+stream.toggle_mute();
+```
+
+The mute toggle reads the stream's current state first, so clicking twice quickly still toggles twice.
+
 ## Reference
 
 | Function | Gives or does |
