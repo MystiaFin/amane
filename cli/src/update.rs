@@ -68,8 +68,9 @@ pub fn run(folder: Option<&str>) -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    // the fetch above already has the commits, so merge instead of fetching again
     // a fast-forward never makes a merge commit or stops on a conflict
-    if !step("git", &["pull", "--ff-only"], Some(&repo)) {
+    if !step("git", &["merge", "--ff-only", "@{upstream}"], Some(&repo)) {
         return ExitCode::FAILURE;
     }
 
@@ -186,9 +187,11 @@ fn find_repo() -> Option<PathBuf> {
         return Some(folder);
     }
 
-    let current = env::current_dir().ok();
-
-    if let Some(folder) = current.filter(|folder| is_amane_repo(folder)) {
+    if let Some(folder) = env::current_dir()
+        .ok()
+        .as_deref()
+        .and_then(repo_at_or_above)
+    {
         save(&folder);
 
         return Some(folder);
@@ -211,6 +214,14 @@ fn find_repo() -> Option<PathBuf> {
     }
 
     None
+}
+
+// running the command inside a subfolder of the clone should still find the clone
+fn repo_at_or_above(folder: &Path) -> Option<PathBuf> {
+    folder
+        .ancestors()
+        .find(|folder| is_amane_repo(folder))
+        .map(Path::to_path_buf)
 }
 
 fn is_amane_repo(path: &Path) -> bool {
@@ -249,9 +260,13 @@ mod tests {
 
         assert!(is_amane_repo(&folder));
 
+        assert_eq!(repo_at_or_above(&folder), Some(folder.clone()));
+        assert_eq!(repo_at_or_above(&folder.join("cli")), Some(folder.clone()));
+
         fs::remove_dir_all(folder.join(".git")).unwrap();
 
         assert!(!is_amane_repo(&folder));
+        assert_eq!(repo_at_or_above(&folder.join("cli")), None);
 
         fs::remove_dir_all(&folder).unwrap();
     }
