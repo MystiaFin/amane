@@ -16,7 +16,7 @@ pub fn run(folder: Option<&str>) -> ExitCode {
             let path = path::absolute(folder).expect("failed to resolve folder");
 
             if !is_amane_repo(&path) {
-                eprintln!("### error: {} is not an amane repository", path.display());
+                eprintln!("error: {} is not an amane repository", path.display());
 
                 return ExitCode::FAILURE;
             }
@@ -28,7 +28,7 @@ pub fn run(folder: Option<&str>) -> ExitCode {
 
         None => {
             let Some(path) = find_repo() else {
-                eprintln!("### error: failed to find the amane repository");
+                eprintln!("error: failed to find the amane repository");
                 eprintln!(
                     "run `amane update <folder>` to point to your clone, or run it inside the clone"
                 );
@@ -40,7 +40,7 @@ pub fn run(folder: Option<&str>) -> ExitCode {
         }
     };
 
-    println!("### info: checking for updates in {}", repo.display());
+    println!("info: checking for updates in {}", repo.display());
 
     if !step("git", &["fetch"], Some(&repo)) {
         return ExitCode::FAILURE;
@@ -48,22 +48,22 @@ pub fn run(folder: Option<&str>) -> ExitCode {
 
     match commits_behind(&repo) {
         Some(0) => {
-            println!("### info: amane is already up to date!");
+            println!("info: amane is already up to date!");
 
             return ExitCode::SUCCESS;
         }
 
-        Some(count) => println!("### info: {count} new commit(s) available"),
+        Some(count) => println!("info: {count} new commit(s) available"),
 
         None => {
-            eprintln!("### error: could not compare with the upstream branch, does it have one?");
+            eprintln!("error: could not compare with the upstream branch, does it have one?");
 
             return ExitCode::FAILURE;
         }
     }
 
     if !confirm("pull and reinstall? [Y/n] ", true) {
-        println!("### info: skipped.");
+        println!("info: skipped.");
 
         return ExitCode::SUCCESS;
     }
@@ -81,9 +81,9 @@ pub fn run(folder: Option<&str>) -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    println!("### info: updated amane");
+    println!("info: updated amane");
     println!(
-        "### tips: the next `amane compile` or `amane dev` rebuilds your shell with the new library"
+        "tips: the next `amane compile` or `amane dev` rebuilds your shell with the new library"
     );
 
     ExitCode::SUCCESS
@@ -91,14 +91,14 @@ pub fn run(folder: Option<&str>) -> ExitCode {
 
 // a Nix install is read-only, so it has to be upgraded through Nix
 fn update_with_nix() -> ExitCode {
-    println!("### info: amane was installed through Nix.");
+    println!("info: amane was installed through Nix.");
     println!();
     println!("  nix profile:  nix profile upgrade amane");
     println!("  flake:        update the flake input and rebuild");
     println!();
 
     if !confirm("run `nix profile upgrade amane` now? [y/N] ", false) {
-        println!("### info: skipped. update manually when you're ready.");
+        println!("info: skipped. update manually when you're ready.");
 
         return ExitCode::SUCCESS;
     }
@@ -107,7 +107,7 @@ fn update_with_nix() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    println!("### info: amane updated!");
+    println!("info: amane updated!");
 
     ExitCode::SUCCESS
 }
@@ -118,7 +118,7 @@ fn is_nix_install() -> bool {
 
 // runs a command, in the folder when given, true when it succeeds
 fn step(program: &str, args: &[&str], folder: Option<&Path>) -> bool {
-    println!("### running: {program} {}", args.join(" "));
+    println!("running: {program} {}", args.join(" "));
 
     let mut command = Command::new(program);
 
@@ -132,13 +132,13 @@ fn step(program: &str, args: &[&str], folder: Option<&Path>) -> bool {
         Ok(status) if status.success() => true,
 
         Ok(status) => {
-            eprintln!("### error: {program} failed with {status}");
+            eprintln!("error: {program} failed with {status}");
 
             false
         }
 
         Err(err) => {
-            eprintln!("### error: failed to run {program}: {err}");
+            eprintln!("error: failed to run {program}: {err}");
 
             false
         }
