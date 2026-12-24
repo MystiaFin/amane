@@ -20,7 +20,7 @@
 
 - **Your shell:** `~/.config/amane/src/`, or the folder you gave `amane new` or `amane target`. `main.rs` is the entry point. You can add more files next to it and load them with `mod`, like in any Rust program.
 - **Which folder:** `amane target` prints it. A folder other than the default is saved in `~/.local/state/amane/config-path`, per machine, so it stays out of your dotfiles. Run `amane target` again on each new machine.
-- **Editor support:** `Cargo.toml` next to your `src/`. `amane new` writes it and every build refreshes it, so rust-analyzer finds Amane and completes its types in any editor. Don't edit it. It holds paths for this machine only, so if you keep your shell in git, ignore `Cargo.toml`, `Cargo.lock` and `target/`.
+- **Cargo.toml:** next to your `src/`. `amane new` writes it, and rust-analyzer reads it to find Amane in any editor. Every build rewrites the `amane` line in `[dependencies]` with this machine's path, so leave that line alone. Everything else is yours, see [Dependencies](#dependencies). If you keep your shell in git, that line changes per machine, so you may prefer to ignore `Cargo.toml`, `Cargo.lock` and `target/`.
 - **Build files:** `~/.cache/amane/`.
   - `library/` holds the copy of Amane unpacked from the command.
   - `project/` holds the Cargo project generated around your `main.rs`.
@@ -60,7 +60,7 @@ fn main() {
 }
 ```
 
-`amane dev` watches the whole `src/` folder, so saving any of these files triggers a rebuild.
+`amane dev` watches the whole `src/` folder, plus `Cargo.toml` and `Cargo.lock`, so saving any of these files triggers a rebuild.
 
 ## How your shell is built
 
@@ -75,12 +75,22 @@ Amane is always optimized, because unoptimized drawing is too slow for smooth an
 
 ## Dependencies
 
-Your shell's `Cargo.toml` is generated for you on every build, and it only depends on `amane`. That means you can't add other crates to your shell yet.
+Add crates under `[dependencies]` in the `Cargo.toml` next to your `src/`, like in any Rust project:
 
-Most of what a shell needs is in the library already:
+```toml
+[dependencies]
+chrono = "0.4"
+```
+
+The next `amane compile` or `amane dev` fetches and builds them. A relative `path = "..."` is read from your shell folder. After every good build, the resolved `Cargo.lock` is copied back next to your `Cargo.toml` when one exists there, so your versions stay pinned.
+
+Other crates handle themselves. Amane only keeps its own `amane` dependency pointed at the library and reads relative paths from your shell folder. Two things in your `Cargo.toml` are not used as written:
+
+- `[[bin]]` entries are replaced. Amane builds one binary from `src/main.rs`, and that is the one `amane run` starts.
+- In `[workspace]`, only `dependencies`, `package` and `lints` are kept, so `workspace = true` keeps working when those tables are in your shell's `Cargo.toml`. `members`, `exclude` and `default-members` are dropped, and a workspace root in a parent folder is not used.
+
+Most of what a shell needs is in the library already, so reach for a crate only when it isn't:
 
 - system data, through [Built-in Services](system.md)
 - running commands and reading their output, through [Commands and Files](processes.md)
 - file watching, D-Bus, and IPC
-
-For anything else, like the current time, run a command with `amane::output` (for example `date +%H:%M`).
