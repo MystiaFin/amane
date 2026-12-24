@@ -75,9 +75,16 @@ The `amane` command runs `cargo` every time it builds your shell, so keep the Ru
 
 ## Updating
 
-The library is copied into the `amane` command when the command is built. To get a newer Amane, update the command itself:
+The library is copied into the `amane` command when the command is built, so update the command itself:
 
-- NixOS: `nix profile upgrade amane`, or update the flake input and rebuild.
-- Other distributions: `git pull` in the clone, then run `cargo install --path cli` again.
+```sh
+amane update
+```
+
+It fetches your clone, asks before pulling (fast-forward only), then reinstalls the command. See [The amane Command](cli.md).
+
+- NixOS (profile): `amane update` runs `nix profile upgrade amane`.
+- NixOS (system-wide flake): don't confirm that prompt. Update the flake input and rebuild.
+- Manual Installation: `git pull` inside the clone, then run `cargo install --path cli` again.
 
 The next `amane compile` or `amane dev` rebuilds your shell with the new library.

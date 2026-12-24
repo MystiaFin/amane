@@ -139,6 +139,20 @@ amane clean
 amane clean --yes
 ```
 
+### amane update
+
+Pulls the amane clone and reinstalls the `amane` command. It looks for the clone in `AMANE_REPO`, the current or a parent folder, the folder saved from the last run, then `~/amane`. You can also name it: `amane update <folder>`.
+
+```sh
+amane update
+```
+
+> [!WARNING]
+> For NixOS:
+> `amane update` runs `nix profile upgrade amane`.
+> If you installed it **system-wide through a flake**, say no. Update the flake input instead.
+> Else, you are good to go
+
 ## Example
 
 This is the starter config that `amane new` creates. It puts a 30 pixel blue bar at the top of the screen with some text in it.
