@@ -141,7 +141,7 @@ amane clean --yes
 
 ### amane update
 
-Pulls the amane clone and reinstalls the `amane` command. It looks for the clone in `AMANE_REPO`, then `~/amane`, or you can name it: `amane update <folder>`.
+Pulls the amane clone and reinstalls the `amane` command. It looks for the clone in `AMANE_REPO`, the current or a parent folder, the folder saved from the last run, then `~/amane`. You can also name it: `amane update <folder>`.
 
 ```sh
 amane update
