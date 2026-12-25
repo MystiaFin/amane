@@ -7,13 +7,16 @@ use serde_json::{Value, json};
 
 use crate::Workspace;
 
-// monitor names keep their slots after unplugging meaning an old id never points at another monitor
-static OUTPUTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+#[derive(Clone)]
+struct Target {
+    id: String,
+    output: String,
+}
 
-/*
- * umbriel reads one json request per line and answers on the same connection;
- * none when umbriel is not running, like under another compositor
- */
+// umbriel ids stay with a workspace when it's renumbered or moves to another monitor
+// so each id gets a slot and the numeric ids the shell sees stay the same
+static WORKSPACES: Mutex<Vec<Target>> = Mutex::new(Vec::new());
+
 fn send(request: &Value) -> Option<UnixStream> {
     let path = env::var_os("UMBRIEL_SOCKET")?;
     let mut stream = UnixStream::connect(path).ok()?;
@@ -34,18 +37,14 @@ pub fn focus_workspace(id: i64) {
     }
 }
 
-// the workspace by its place, on its own monitor
+// workspace-activate takes umbriel's own id and current output, so back_and_forth cannot interfere
 fn focus_request(id: i64) -> Option<Value> {
-    let outputs = OUTPUTS.lock().ok()?;
-
-    let output = outputs.get(usize::try_from(id >> 32).ok()?)?;
-    let index = id & 0xffff_ffff;
+    let workspaces = WORKSPACES.lock().ok()?;
+    let workspace = workspaces.get(usize::try_from(id).ok()?)?;
 
     Some(json!({
-        "cmd": "action",
-        "action": "workspace-switch",
-        "workspace": index,
-        "output": output,
+        "cmd": "workspace-activate",
+        "args": [workspace.id, workspace.output],
     }))
 }
 
@@ -64,13 +63,13 @@ fn events(reader: impl BufRead, mut on_change: impl FnMut(Vec<Workspace>)) {
             return;
         };
 
-        let Ok(mut outputs) = OUTPUTS.lock() else {
+        let Ok(mut workspaces) = WORKSPACES.lock() else {
             return;
         };
 
-        let list = parse(&line, &mut outputs);
+        let list = parse(&line, &mut workspaces);
 
-        drop(outputs);
+        drop(workspaces);
 
         if let Some(list) = list {
             on_change(list);
@@ -79,29 +78,38 @@ fn events(reader: impl BufRead, mut on_change: impl FnMut(Vec<Workspace>)) {
 }
 
 // one event line, {"event":"workspaces","data":[...]}; none for anything else
-fn parse(line: &str, outputs: &mut Vec<String>) -> Option<Vec<Workspace>> {
+fn parse(line: &str, workspaces: &mut Vec<Target>) -> Option<Vec<Workspace>> {
     let value: Value = serde_json::from_str(line).ok()?;
 
     if value["event"].as_str() != Some("workspaces") {
         return None;
     }
 
+    // applied only after the whole snapshot parses. thus a bad line cannot change the targets
+    let mut known = workspaces.clone();
     let mut list = Vec::new();
 
     for workspace in value["data"].as_array()? {
+        let id = workspace["id"].as_str()?;
         let output = workspace["output"].as_str()?;
 
-        let slot = match outputs.iter().position(|name| name == output) {
-            Some(slot) => slot,
+        let slot = match known.iter().position(|target| target.id == id) {
+            Some(slot) => {
+                known[slot].output = output.to_string();
+                slot
+            }
             None => {
-                outputs.push(output.to_string());
-                outputs.len() - 1
+                known.push(Target {
+                    id: id.to_string(),
+                    output: output.to_string(),
+                });
+                known.len() - 1
             }
         };
 
         let index = u32::try_from(workspace["index"].as_u64()?).ok()?;
 
-        // an unnamed workspace is called by its number, which the shell shows anyway
+        // an unnamed workspace is called by its number which the shell shows anyway
         let name = workspace["named"]
             .as_bool()
             .unwrap_or(false)
@@ -109,7 +117,7 @@ fn parse(line: &str, outputs: &mut Vec<String>) -> Option<Vec<Workspace>> {
             .flatten();
 
         list.push(Workspace {
-            id: ((slot as i64) << 32) | i64::from(index),
+            id: slot as i64,
             index,
             name,
             output: Some(output.to_string()),
@@ -119,6 +127,8 @@ fn parse(line: &str, outputs: &mut Vec<String>) -> Option<Vec<Workspace>> {
             windows: u32::try_from(workspace["window_count"].as_u64()?).ok()?,
         });
     }
+
+    *workspaces = known;
 
     Some(list)
 }
@@ -130,9 +140,9 @@ mod tests {
 
     // trimmed from `umbriel subscribe workspaces`
     const EVENT: &str = r#"{"data":[
-        {"active":true,"focused":true,"id":"DP-1:1","index":1,"name":"1","named":false,"output":"DP-1","urgent":false,"window_count":2},
-        {"active":false,"focused":false,"id":"DP-1:2","index":2,"name":"web","named":true,"output":"DP-1","urgent":true,"window_count":0},
-        {"active":true,"focused":false,"id":"DP-2:1","index":1,"name":"1","named":false,"output":"DP-2","urgent":false,"window_count":1}
+        {"active":true,"focused":true,"id":"ws-1","index":1,"name":"1","named":false,"output":"DP-1","urgent":false,"window_count":2},
+        {"active":false,"focused":false,"id":"ws-2","index":2,"name":"web","named":true,"output":"DP-1","urgent":true,"window_count":0},
+        {"active":true,"focused":false,"id":"ws-3","index":1,"name":"1","named":false,"output":"DP-2","urgent":false,"window_count":1}
     ],"event":"workspaces"}"#;
 
     #[test]
@@ -201,27 +211,37 @@ mod tests {
     }
 
     #[test]
-    fn focuses_by_place_on_its_monitor() {
-        let mut outputs = OUTPUTS.lock().unwrap();
+    fn focuses_by_workspace_id_on_its_current_monitor() {
+        let mut workspaces = WORKSPACES.lock().unwrap();
 
-        outputs.clear();
+        workspaces.clear();
 
-        let list = parse(EVENT, &mut outputs).unwrap();
+        let list = parse(EVENT, &mut workspaces).unwrap();
 
-        drop(outputs);
+        drop(workspaces);
 
         assert_eq!(
             focus_request(list[1].id),
-            Some(
-                json!({ "cmd": "action", "action": "workspace-switch", "workspace": 2, "output": "DP-1" })
-            )
+            Some(json!({ "cmd": "workspace-activate", "args": ["ws-2", "DP-1"] }))
         );
         assert_eq!(
             focus_request(list[2].id),
-            Some(
-                json!({ "cmd": "action", "action": "workspace-switch", "workspace": 1, "output": "DP-2" })
-            )
+            Some(json!({ "cmd": "workspace-activate", "args": ["ws-3", "DP-2"] }))
         );
-        assert_eq!(focus_request(99 << 32), None);
+        assert_eq!(focus_request(99), None);
+        assert_eq!(focus_request(-1), None);
+
+        // the same numeric id now points at the moved workspace's new output
+        let mut value: Value = serde_json::from_str(EVENT).unwrap();
+        value["data"][1]["output"] = "DP-2".into();
+        value["data"][1]["index"] = 5.into();
+
+        let moved = parse(&value.to_string(), &mut WORKSPACES.lock().unwrap()).unwrap();
+
+        assert_eq!(moved[1].id, list[1].id);
+        assert_eq!(
+            focus_request(moved[1].id),
+            Some(json!({ "cmd": "workspace-activate", "args": ["ws-2", "DP-2"] }))
+        );
     }
 }
