@@ -20,7 +20,12 @@ fn view() -> LayerWindow {
         .anchor_vertical(Vertical::Top)
         .layer(Layer::Top)
         .space(Zone::Reserve)
-        .child(Rectangle::new().width(Parent).height(Parent).fill(Color::BLACK))
+        .child(
+            Rectangle::new()
+                .width(Parent)
+                .height(Parent)
+                .fill(Color::BLACK),
+        )
 }
 ```
 
@@ -74,12 +79,12 @@ A margin only pushes away from an edge the window is anchored to. A negative mar
 .layer(Layer::Top)
 ```
 
-| Layer        | Sits                                      | Use it for              |
-| ------------ | ----------------------------------------- | ----------------------- |
-| `Background` | under everything                          | wallpapers              |
-| `Bottom`     | under normal windows                      | desktop widgets         |
-| `Top`        | above normal windows                      | bars, docks             |
-| `Overlay`    | above everything, even fullscreen windows | popups, launchers, OSDs |
+| Layer | Sits | Use it for |
+| --- | --- | --- |
+| `Background` | under everything | wallpapers |
+| `Bottom` | under normal windows | desktop widgets |
+| `Top` | above normal windows | bars, docks |
+| `Overlay` | above everything, even fullscreen windows | popups, launchers, OSDs |
 
 The default is `Overlay`. Set `Top` for a bar, or it covers fullscreen videos.
 
@@ -89,13 +94,13 @@ The default is `Overlay`. Set `Top` for a bar, or it covers fullscreen videos.
 .space(Zone::Reserve)
 ```
 
-| Zone      | Effect                                                                                             |
-| --------- | -------------------------------------------------------------------------------------------------- |
-| `Reserve` | Other windows are kept out of the strip this window covers. Use it for bars.                       |
-| `Respect` | Reserves nothing, and moves out of the space other windows reserve. This is the default.           |
-| `Ignore`  | Reserves nothing, and covers the space other windows reserve too. Use it for full-screen overlays. |
+| Zone | Effect |
+| --- | --- |
+| `Reserve` | Other windows are kept out of the strip this window covers. Use it for bars. |
+| `Respect` | Reserves nothing, and moves out of the space other windows reserve. This is the default. |
+| `Ignore` | Reserves nothing, and covers the space other windows reserve too. Use it for full-screen overlays. |
 
-`Reserve` reserves the window's height, or its width for a window anchored to the left or right edge with a fixed width. You can override this behavior and reserve a certain amount of pixels using
+`Reserve` reserves the window's height, or its width for a window anchored to the left or right edge with a fixed width. You can override this behavior and reserve a certain amount of pixels using:
 
 ```rust,ignore
 .reserve(24.0)
@@ -109,11 +114,11 @@ A layer window gets no keys by default. To type into it, ask for keyboard focus:
 .keyboard(Keyboard::OnDemand)
 ```
 
-| Keyboard    | Effect                                                                                  |
-| ----------- | --------------------------------------------------------------------------------------- |
-| `None`      | Never gets keys. This is the default.                                                   |
-| `OnDemand`  | Gets keys after you click it, like a normal window. Use it for a search box in a panel. |
-| `Exclusive` | Takes all keys as long as it's open. Use it for launchers and menus.                    |
+| Keyboard | Effect |
+| --- | --- |
+| `None` | Never gets keys. This is the default. |
+| `OnDemand` | Gets keys after you click it, like a normal window. Use it for a search box in a panel. |
+| `Exclusive` | Takes all keys as long as it's open. Use it for launchers and menus. |
 
 [Input](input.md) covers what to do with the keys.
 
@@ -130,8 +135,11 @@ A hidden window stays alive. Its view keeps running, and it shows again when the
 By default, the whole window takes the mouse. To let clicks reach the windows underneath:
 
 ```rust,ignore
-.click_through()                     // no part of the window takes the mouse
-.input_region(vec![InputArea { x: 0, y: 0, width: 100, height: 30 }])   // only this part does
+// no part of the window takes the mouse
+.click_through()
+
+// only this part does
+.input_region(vec![InputArea { x: 0, y: 0, width: 100, height: 30 }])
 ```
 
 `InputArea` is in pixels, measured from the window's top-left corner. You can pass several.

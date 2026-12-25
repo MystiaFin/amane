@@ -2,3 +2,6 @@
 title = "Amane Guide"
 authors = ["mystiafin"]
 language = "en"
+
+[output.html.playground]
+runnable = false
