@@ -26,7 +26,7 @@ fn view() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(height)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .child(Column::new(rows))
 }

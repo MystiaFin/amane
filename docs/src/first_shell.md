@@ -37,7 +37,7 @@ fn view() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .child(
             Rectangle::new()
@@ -57,7 +57,7 @@ Top to bottom:
 - `view` describes the window:
   - `.width(Full)` makes it as wide as the monitor.
   - `.height(30.0)` makes it 30 pixels tall.
-  - `.anchor_vertical(Vertical::Top)` sticks it to the top edge.
+  - `.align_vertical(Vertical::Top)` sticks it to the top edge.
   - `.layer(Layer::Top)` puts it above normal windows.
 - Inside the window is a `Rectangle` that fills it (`Parent` means "as big as my parent") and is painted blue.
 - Inside the rectangle is a `Text`.
@@ -77,7 +77,7 @@ fn view() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .child(
             Rectangle::new()

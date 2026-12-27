@@ -33,8 +33,8 @@ use amane::*;
 | Code | Does |
 |---|---|
 | `LayerWindow::new().width(w).height(h)` | required first. A number in pixels, or `Full`. |
-| `.anchor_vertical(Vertical::Top)` | `Top`, `Middle` (default), `Bottom` |
-| `.anchor_horizontal(Horizontal::Left)` | `Left`, `Middle` (default), `Right` |
+| `.align_vertical(Vertical::Top)` | `Top`, `Middle` (default), `Bottom` |
+| `.align_horizontal(Horizontal::Left)` | `Left`, `Middle` (default), `Right` |
 | `.margin(Margin { top, right, bottom, left })` | gap from anchored edges, in pixels (`i32`) |
 | `.layer(Layer::Top)` | `Background`, `Bottom`, `Top`, `Overlay` (default) |
 | `.space(Zone::Reserve)` | `Reserve`, `Respect` (default), `Ignore` |

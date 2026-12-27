@@ -17,7 +17,7 @@ fn bar() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .child(Rectangle::new().width(Parent).height(Parent).fill("#1e1e2e"))
 }
 
@@ -25,8 +25,8 @@ fn corner() -> LayerWindow {
     LayerWindow::new()
         .width(200.0)
         .height(60.0)
-        .anchor_vertical(Vertical::Bottom)
-        .anchor_horizontal(Horizontal::Right)
+        .align_vertical(Vertical::Bottom)
+        .align_horizontal(Horizontal::Right)
         .child(Rectangle::new().width(Parent).height(Parent).fill("#313244"))
 }
 ```
@@ -50,7 +50,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .child(
             Rectangle::new()

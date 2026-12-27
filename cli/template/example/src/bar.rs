@@ -8,7 +8,7 @@ pub fn view(monitor: &Monitor) -> LayerWindow {
         .height(40.0)
         .space(Zone::Reserve)
         .layer(Layer::Top)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .child(
             Rectangle::new()
                 .width(Parent)

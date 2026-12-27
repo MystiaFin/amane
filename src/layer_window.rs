@@ -125,16 +125,26 @@ impl LayerWindow {
         LayerWindowNeedsWidth
     }
 
-    pub fn anchor_vertical(mut self, vertical: Vertical) -> Self {
+    pub fn align_vertical(mut self, vertical: Vertical) -> Self {
         self.vertical = vertical;
 
         self
     }
 
-    pub fn anchor_horizontal(mut self, horizontal: Horizontal) -> Self {
+    pub fn align_horizontal(mut self, horizontal: Horizontal) -> Self {
         self.horizontal = horizontal;
 
         self
+    }
+
+    #[deprecated(since = "0.1.3", note = "use align_vertical instead")]
+    pub fn anchor_vertical(self, vertical: Vertical) -> Self {
+        self.align_vertical(vertical)
+    }
+
+    #[deprecated(since = "0.1.3", note = "use align_horizontal instead")]
+    pub fn anchor_horizontal(self, horizontal: Horizontal) -> Self {
+        self.align_horizontal(horizontal)
     }
 
     pub fn margin(mut self, margin: Margin) -> Self {

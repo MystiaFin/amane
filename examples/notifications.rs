@@ -32,8 +32,8 @@ fn view() -> LayerWindow {
     LayerWindow::new()
         .width(400.0)
         .height(600.0)
-        .anchor_vertical(Vertical::Top)
-        .anchor_horizontal(Horizontal::Right)
+        .align_vertical(Vertical::Top)
+        .align_horizontal(Horizontal::Right)
         .layer(Layer::Top)
         .child(Column::new(cards).gap(8.0))
 }
