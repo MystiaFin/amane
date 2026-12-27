@@ -43,7 +43,7 @@ For these, say which service you need and link the compositor's IPC documentatio
 ### Building and testing
 
 With Nix, `nix develop` gives you every library Amane links.
-Without Nix, `./install.sh` installs them (see the [README](README.md)).
+Without Nix, `./install.sh` installs them (see [Installation](docs/src/installation.md#building-from-source)).
 
 The tests that CI runs don't need a compositor:
 

@@ -50,7 +50,7 @@ The `follows` line builds Amane with your system's nixpkgs, so it uses the same 
 
 ## Other distributions
 
-You need a Rust toolchain, `pkg-config`, and these libraries with their development headers:
+You need a Rust toolchain, a C compiler, `pkg-config`, and these libraries with their development headers:
 
 | Library | Debian / Ubuntu | Arch |
 |---|---|---|
@@ -61,23 +61,37 @@ You need a Rust toolchain, `pkg-config`, and these libraries with their developm
 | PulseAudio client | `libpulse-dev` | `libpulse` |
 | PAM | `libpam0g-dev` | `pam` |
 
-Then build and install the command:
+Then download the compiled command (x86_64 only):
+
+```sh
+mkdir -p ~/.local/bin
+curl -fL https://github.com/MystiaFin/amane/releases/latest/download/amane-x86_64-linux.tar.gz | tar -xz -C ~/.local/bin
+```
+
+Make sure `~/.local/bin` is on your `PATH`.
+
+The `amane` command runs `cargo` every time it builds your shell, so keep the Rust toolchain and the libraries installed.
+
+### Building from source
+
+To build the command yourself instead, clone the repo and run `install.sh`:
 
 ```sh
 git clone https://github.com/MystiaFin/amane
 cd amane
-cargo install --path cli
+./install.sh
 ```
 
-`cargo install` puts `amane` in `~/.cargo/bin`. Make sure that folder is on your `PATH`.
+It installs the system libraries with pacman, apt or dnf, then runs `cargo install --path cli`. If your distro uses another package manager, the script stops and lists what to install yourself. After that, run `cargo install --path cli`.
 
-The `amane` command runs `cargo` every time it builds your shell, so keep the Rust toolchain installed.
+`cargo install` puts `amane` in `~/.cargo/bin`. Make sure that folder is on your `PATH`.
 
 ## Updating
 
 The library is copied into the `amane` command when the command is built. To get a newer Amane, update the command itself:
 
 - NixOS: `nix profile upgrade amane`, or update the flake input and rebuild.
-- Other distributions: `git pull` in the clone, then run `cargo install --path cli` again.
+- Downloaded: run the download command again.
+- Built from source: `git pull` in the clone, then run `cargo install --path cli` again.
 
 The next `amane compile` or `amane dev` rebuilds your shell with the new library.
