@@ -2,6 +2,7 @@ use crate::compositor;
 use crate::services::worker;
 use crate::{Service, Workspace};
 
+/// the compositor's workspaces, empty on a compositor amane doesn't support
 pub struct Workspaces {
     list: Vec<Workspace>,
 }
@@ -37,11 +38,12 @@ impl Service for Workspaces {
 }
 
 impl Workspaces {
-    // sorted by monitor, then by position on it
+    /// every workspace, sorted by monitor, then by position on it
     pub fn list(&self) -> &[Workspace] {
         &self.list
     }
 
+    /// switches to a workspace, pass its `id()`
     pub fn focus(id: i64) {
         worker::run(move || compositor::focus_workspace(id));
     }

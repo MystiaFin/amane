@@ -4,7 +4,7 @@ use zbus::{MatchRule, Message};
 
 use super::{Argument, Bus, Value, convert};
 
-// a call another program made to amane, waiting for its answer
+/// a call another program made to amane, waiting for its answer
 pub struct Method {
     pub(crate) connection: &'static Connection,
 
@@ -25,20 +25,24 @@ pub struct Methods {
 }
 
 impl Method {
+    /// the name of the method that was called
     pub fn name(&self) -> &str {
         &self.name
     }
 
-    // the caller's unique name, like ":1.42", which a call always carries
+    /// the caller's unique name, like `":1.42"`, which a call always carries
     pub fn sender(&self) -> &str {
         &self.sender
     }
 
+    /// what the caller passed along
     pub fn arguments(&self) -> &[Value] {
         &self.arguments
     }
 
-    // a failed reply means the caller already left, so there is nobody to tell
+    /// answers the caller
+    ///
+    /// a failed reply means the caller already left, so there is nobody to tell
     pub fn reply(&self, arguments: &[Argument]) {
         let header = self.message.header();
 
@@ -55,11 +59,8 @@ impl Method {
 }
 
 impl Bus {
-    /*
-     * waits for each call to this path and interface,
-     * so call it from a service thread, and before own(),
-     * so the first calls are not missed
-     */
+    /// waits for each call to this path and interface, so call it from a service thread, and
+    /// before `own()`, so the first calls are not missed
     pub fn methods(&self, path: &str, interface: &str) -> Methods {
         let rule = MatchRule::builder()
             .msg_type(Type::MethodCall)

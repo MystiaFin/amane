@@ -5,7 +5,7 @@ use crate::services::worker;
 
 use super::mpris;
 
-// one open player, like spotify, mpv or a browser tab
+/// one open player, like spotify, mpv or a browser tab
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaPlayer {
     // the bus name like org.mpris.MediaPlayer2.spotify, which the controls talk to
@@ -46,51 +46,62 @@ impl MediaPlayer {
         }
     }
 
+    /// its name on d-bus, like `"org.mpris.MediaPlayer2.spotify"`
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// the name to show, like `"Spotify"`
     pub fn identity(&self) -> &str {
         &self.identity
     }
 
+    /// the track's title
     pub fn title(&self) -> &str {
         &self.title
     }
 
+    /// the track's artist
     pub fn artist(&self) -> &str {
         &self.artist
     }
 
+    /// the track's album
     pub fn album(&self) -> &str {
         &self.album
     }
 
-    // usually a file:// or https:// link to the cover
+    /// a link to the cover, usually `file://` or `https://`
     pub fn art_url(&self) -> &str {
         &self.art_url
     }
 
+    /// true while it is playing
     pub fn playing(&self) -> bool {
         self.playing
     }
 
+    /// how far into the track it is
     pub fn position(&self) -> Duration {
         self.position
     }
 
+    /// how long the track is
     pub fn length(&self) -> Duration {
         self.length
     }
 
+    /// plays or pauses this player
     pub fn play_pause(&self) {
         self.send("PlayPause");
     }
 
+    /// skips to this player's next track
     pub fn next(&self) {
         self.send("Next");
     }
 
+    /// goes back to this player's previous track
     pub fn previous(&self) {
         self.send("Previous");
     }

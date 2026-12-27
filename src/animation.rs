@@ -2,6 +2,9 @@ use std::time::{Duration, Instant};
 
 use crate::Color;
 
+/// a value that moves smoothly to a new target instead of jumping there
+///
+/// keep it in a service and read it in a view
 pub struct Animation<T: Blend = f32> {
     pub(crate) from: T,
     pub(crate) target: T,
@@ -11,27 +14,28 @@ pub struct Animation<T: Blend = f32> {
     pub(crate) easing: Easing,
 }
 
-// anything an animation can move between, `amount` goes from 0 at `from` to 1 at `to`
+/// anything an animation can move between, `amount` goes from 0 at `from` to 1 at `to`
 pub trait Blend: Copy + PartialEq + Send + Sync + 'static {
+    /// the value `amount` of the way from `from` to `to`
     fn blend(from: Self, to: Self, amount: f32) -> Self;
 }
 
-// how the speed changes between the start and the target
+/// how the speed changes between the start and the target
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Easing {
-    // the same speed the whole way
+    /// the same speed the whole way
     Linear,
 
-    // starts fast and slows down as it arrives
+    /// starts fast and slows down as it arrives
     #[default]
     Out,
 
-    // starts slow, speeds up in the middle and slows down again
+    /// starts slow, speeds up in the middle and slows down again
     InOut,
 }
 
 impl<T: Blend> Animation<T> {
-    // starts at rest on `value`, nothing moves until `to` is called
+    /// starts at rest on `value`, nothing moves until `to` is called
     pub fn new(value: T) -> Self {
         Self {
             from: value,
@@ -43,19 +47,23 @@ impl<T: Blend> Animation<T> {
         }
     }
 
+    /// how long a move takes, 200 milliseconds by default
     pub fn duration(mut self, duration: Duration) -> Self {
         self.duration = duration;
 
         self
     }
 
+    /// how the speed changes along the way, `Easing::Out` by default
     pub fn easing(mut self, easing: Easing) -> Self {
         self.easing = easing;
 
         self
     }
 
-    // a change halfway through starts from where it is now, so it never jumps
+    /// starts moving to `target`
+    ///
+    /// a change halfway through starts from where it is now, so it never jumps
     pub fn to(&mut self, target: T) {
         if target == self.target {
             return;
@@ -66,7 +74,9 @@ impl<T: Blend> Animation<T> {
         self.started = Instant::now();
     }
 
-    // read in the view, and while it is still moving the window keeps drawing frames
+    /// where it is right now
+    ///
+    /// read it in the view, and while it is still moving the window keeps drawing frames
     pub fn value(&self) -> T {
         if self.progress() < 1.0 {
             moving::set();
@@ -138,11 +148,10 @@ impl Easing {
     }
 }
 
-/*
- * asks for one more frame after this one; call it from the view while
- * something you move yourself has not arrived, and stop calling it once
- * it has, so the window can rest
- */
+/// asks for one more frame after this one
+///
+/// call it from the view while something you move yourself has not arrived, and stop calling it
+/// once it has, so the window can rest
 pub fn request_frame() {
     moving::set();
 }

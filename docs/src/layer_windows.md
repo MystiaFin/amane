@@ -17,7 +17,7 @@ fn view() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(32.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .space(Zone::Reserve)
         .child(
@@ -36,7 +36,7 @@ This is a real bar: full width, 32 pixels tall, stuck to the top, above normal w
 The compositor (niri, Hyprland, Sway) owns the screen. A `LayerWindow` is a request to it: "put this on the top edge, at this size, on this layer". Each method sets one part of that request:
 
 - `width` and `height` come first, and are required. A number is a size in pixels. `Full` stretches the window across the whole monitor.
-- `anchor_vertical` and `anchor_horizontal` pick the edges it sticks to.
+- `align_vertical` and `align_horizontal` pick the edges it sticks to.
 - `layer` picks how high in the stack it is.
 - `space` picks whether other windows have to stay out of its way.
 
@@ -57,13 +57,13 @@ A compositor may give a window a different size than it asked for. Use `window_s
 ## Position
 
 ```rust,ignore
-.anchor_vertical(Vertical::Top)          // Top, Middle, or Bottom
-.anchor_horizontal(Horizontal::Right)    // Left, Middle, or Right
+.align_vertical(Vertical::Top)          // Top, Middle, or Bottom
+.align_horizontal(Horizontal::Right)    // Left, Middle, or Right
 ```
 
 Both default to `Middle`, so a window with no anchors sits in the center of the screen.
 
-A `Full` size anchors both opposite edges on its own. A `Full` width is stuck to the left and the right edge, whatever `anchor_horizontal` says.
+A `Full` size anchors both opposite edges on its own. A `Full` width is stuck to the left and the right edge, whatever `align_horizontal` says.
 
 To keep a gap from the edges, use a margin. The numbers are pixels:
 

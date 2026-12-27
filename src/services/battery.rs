@@ -6,6 +6,7 @@ use crate::Service;
 
 const POWER_SUPPLIES: &str = "/sys/class/power_supply";
 
+/// the computer's battery, read every 5 seconds
 #[derive(Default)]
 pub struct Battery {
     // none on a desktop without a battery
@@ -57,18 +58,22 @@ impl Service for Battery {
 }
 
 impl Battery {
+    /// false on a machine without a battery
     pub fn present(&self) -> bool {
         self.path.is_some()
     }
 
+    /// how much charge is left, 0 to 100
     pub fn percent(&self) -> u8 {
         self.percent
     }
 
+    /// true while it is charging
     pub fn charging(&self) -> bool {
         self.charging
     }
 
+    /// true when it is plugged in and not charging, usually because it's full
     pub fn full(&self) -> bool {
         self.full
     }

@@ -14,6 +14,7 @@ const ADAPTER: &str = "org.bluez.Adapter1";
 const DEVICE: &str = "org.bluez.Device1";
 const OBJECT_MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
 
+/// the bluetooth adapter and its devices, read every 2 seconds
 #[derive(Default, PartialEq)]
 pub struct Bluetooth {
     // none when the machine has no bluetooth or bluez isn't running
@@ -82,22 +83,27 @@ impl Service for Bluetooth {
 }
 
 impl Bluetooth {
+    /// false when there is no adapter or bluez isn't running
     pub fn available(&self) -> bool {
         self.adapter.is_some()
     }
 
+    /// true when the adapter is on
     pub fn powered(&self) -> bool {
         self.powered
     }
 
+    /// true while looking for new devices
     pub fn scanning(&self) -> bool {
         self.scanning
     }
 
+    /// known and newly found devices: connected first, then paired, then by name
     pub fn devices(&self) -> &[BluetoothDevice] {
         &self.devices
     }
 
+    /// turns the adapter on or off
     pub fn set_powered(powered: bool) {
         worker::run(move || {
             let Some(adapter) = adapter() else {
@@ -112,29 +118,36 @@ impl Bluetooth {
         });
     }
 
-    // new devices show up in devices() while scanning
+    /// starts looking for new devices, which show up in `devices()` while scanning
     pub fn start_scan() {
         adapter_call("StartDiscovery", &[]);
     }
 
+    /// stops looking for new devices
     pub fn stop_scan() {
         adapter_call("StopDiscovery", &[]);
     }
 
+    /// connects a paired device, pass its `path()`
     pub fn connect(device: &str) {
         device_call(device, "Connect");
     }
 
+    /// disconnects a device, pass its `path()`
     pub fn disconnect(device: &str) {
         device_call(device, "Disconnect");
     }
 
-    // pairs, then connects like other bluetooth menus do; only for devices that pair without a code
+    /// pairs a device, then connects it like other bluetooth menus do, pass its `path()`
+    ///
+    /// only for devices that pair without a code
     pub fn pair(device: &str) {
         device_calls(device, &["Pair", "Connect"]);
     }
 
-    // unpairs and removes the device, it comes back only after a new scan
+    /// unpairs and removes a device, pass its `path()`
+    ///
+    /// it comes back only after a new scan
     pub fn forget(device: &str) {
         let path = Argument::Path(String::from(device));
 

@@ -16,7 +16,7 @@ use crate::Service;
 pub use config::PamConfig;
 pub use types::{PamError, PamMessage, PamMessageKind, PamResult};
 
-// one authentication at a time, separate from whether it belongs to the session lock
+/// one authentication at a time, separate from whether it belongs to the session lock
 #[derive(Default)]
 pub struct Pam {
     session: Option<Arc<Session>>,
@@ -56,31 +56,39 @@ impl Service for Pam {
 }
 
 impl Pam {
-    // true until the native worker has finished, including cleanup after cancellation
+    /// true until the native worker has finished, including cleanup after cancellation
     pub fn active(&self) -> bool {
         self.session.is_some()
     }
 
+    /// every message and prompt of this attempt so far, oldest first
     pub fn messages(&self) -> &[PamMessage] {
         &self.messages
     }
 
-    // only the current unanswered prompt; its id must accompany a response
+    /// the prompt waiting for an answer, none when there is none
+    ///
+    /// pass its id to `Pam::respond`
     pub fn prompt(&self) -> Option<&PamMessage> {
         let (id, _) = self.prompt.as_ref()?;
         self.messages.last().filter(|message| message.id() == *id)
     }
 
+    /// how the attempt ended, none while it is still running
     pub fn result(&self) -> Option<&PamResult> {
         self.result.as_ref()
     }
 
-    /// Starts authentication without unlocking the session. Read prompts through `Pam::read()`.
+    /// starts authentication without unlocking the session
+    ///
+    /// read prompts through `Pam::read()`
     pub fn start(config: PamConfig) -> Result<(), PamError> {
         start(config, None, Arc::new(Session::default()), None)
     }
 
-    /// Answers the prompt with this id. Stale ids and duplicate responses are rejected.
+    /// answers the prompt with this id
+    ///
+    /// stale ids and duplicate responses are rejected
     pub fn respond(id: u64, response: &str) -> Result<(), PamError> {
         if response.contains('\0') {
             return Err(PamError::InvalidInput("response"));
@@ -101,7 +109,9 @@ impl Pam {
             .map_err(|_| PamError::NoPrompt)
     }
 
-    /// Cancels the attempt and wakes a waiting prompt. Late native results are discarded.
+    /// cancels the attempt and wakes a waiting prompt
+    ///
+    /// late native results are discarded
     pub fn abort() {
         let mut pam = Self::write();
         pam.cancel();

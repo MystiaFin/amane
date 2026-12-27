@@ -3,6 +3,7 @@ use std::env;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 
+/// a call to a handler the shell set up with `App::ipc`
 pub struct IpcCall {
     pub(crate) name: String,
 
@@ -17,6 +18,7 @@ pub struct IpcHandlers {
 }
 
 impl IpcCall {
+    /// a call to the handler `name`, with its arguments
     pub fn new(name: &str, arguments: &[String]) -> Self {
         Self {
             name: String::from(name),
@@ -24,7 +26,7 @@ impl IpcCall {
         }
     }
 
-    // the name goes on the first line, then each argument on its own line
+    /// sends the call: the name goes on the first line, then each argument on its own line
     pub fn write(&self, writer: &mut impl Write) -> io::Result<()> {
         writeln!(writer, "{}", self.name)?;
 
@@ -66,6 +68,9 @@ impl IpcHandlers {
     }
 }
 
+/// the socket file a running shell takes calls on
+///
+/// panics when `XDG_RUNTIME_DIR` is not set
 pub fn ipc_socket() -> PathBuf {
     // every wayland session sets this, and it is private to the logged in user
     let runtime_directory =

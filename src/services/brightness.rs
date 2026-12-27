@@ -11,6 +11,7 @@ const LOGIND: &str = "org.freedesktop.login1";
 const SESSION_PATH: &str = "/org/freedesktop/login1/session/auto";
 const SESSION: &str = "org.freedesktop.login1.Session";
 
+/// the screen's backlight, read twice a second
 #[derive(Default)]
 pub struct Brightness {
     // none on a desktop monitor without a backlight
@@ -61,14 +62,19 @@ impl Service for Brightness {
 }
 
 impl Brightness {
+    /// false when no screen has a backlight, like on most desktops
     pub fn present(&self) -> bool {
         self.path.is_some()
     }
 
+    /// how bright it is, 0 to 100
     pub fn percent(&self) -> u8 {
         self.percent
     }
 
+    /// sets how bright the screen is, 1 to 100
+    ///
+    /// 0 is treated as 1, so the screen never goes black
     /*
      * the backlight file belongs to root, so logind writes it for us;
      * it allows that for whoever sits at the machine, with no password

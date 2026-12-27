@@ -24,13 +24,22 @@ pub use stack::Stack;
 pub use text::Text;
 pub use text_input::TextInput;
 
+/// something a window can show
+///
+/// everything you pass to `child` or `children!` is one
 pub trait Widget {
+    /// how wide it wants to be
     fn width(&self) -> Size;
 
+    /// how tall it wants to be
     fn height(&self) -> Size;
 
+    /// paints it into the area its parent gave it
     fn draw(&self, renderer: &mut Renderer, area: Area);
 
+    /// draws it and adds its input areas in one go
+    ///
+    /// the default calls `draw`, then `collect_targets`
     fn draw_and_collect_targets(
         &self,
         renderer: &mut Renderer,
@@ -43,6 +52,6 @@ pub trait Widget {
 
     }
 
-    // widgets that react to the pointer add their area, containers pass theirs on to children
+    /// widgets that react to the pointer add their area, containers pass theirs on to children
     fn collect_targets(&self, _: Area, _: &mut Vec<Target>) {}
 }

@@ -1,3 +1,6 @@
+/// a color with red, green, blue and alpha from 0 to 255
+///
+/// `Color::from("#1e1e2e")` reads a hex color
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Color {
     pub(crate) r: u8,
@@ -7,44 +10,55 @@ pub struct Color {
 }
 
 impl Color {
+    /// fully see-through
     pub const TRANSPARENT: Self = Self::rgba(0, 0, 0, 0);
 
+    /// black, `#000000`
     pub const BLACK: Self = Self::rgb(0, 0, 0);
 
+    /// white, `#ffffff`
     pub const WHITE: Self = Self::rgb(255, 255, 255);
 
+    /// red, `#ff0000`
     pub const RED: Self = Self::rgb(255, 0, 0);
 
+    /// green, `#00ff00`
     pub const GREEN: Self = Self::rgb(0, 255, 0);
 
+    /// blue, `#0000ff`
     pub const BLUE: Self = Self::rgb(0, 0, 255);
 
+    /// an opaque color, each part from 0 to 255
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b, a: 255 }
     }
 
+    /// a color with an alpha, 0 is fully see-through and 255 opaque
     pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
         Self { r, g, b, a }
     }
 
-    // read only, so a theme can mix colors without reaching into the fields
+    /// how much red, 0 to 255
     pub fn red(&self) -> u8 {
         self.r
     }
 
+    /// how much green, 0 to 255
     pub fn green(&self) -> u8 {
         self.g
     }
 
+    /// how much blue, 0 to 255
     pub fn blue(&self) -> u8 {
         self.b
     }
 
+    /// how opaque it is, from 0 for see-through to 255
     pub fn alpha(&self) -> u8 {
         self.a
     }
 
-    // "#rrggbb", or "#rrggbbaa" when not fully opaque
+    /// the color as text, `"#rrggbb"`, or `"#rrggbbaa"` when not fully opaque
     pub fn hex(&self) -> String {
         let rgb = format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b);
 
