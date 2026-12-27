@@ -134,8 +134,15 @@ impl Gpu {
             .flags
             .contains(DownlevelFlags::VERTEX_STORAGE);
 
-        let _ = supports_vertex_storage;
-        let quads = quads::Quads::new(&device, &queue, Backend::VERTEX);
+        let mut quads = Quads::new(
+            &device,
+            &queue,
+            if supports_vertex_storage {
+                Backend::STORAGE
+            } else {
+                Backend::VERTEX
+            },
+        );
 
         Self {
             device,
