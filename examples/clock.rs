@@ -40,7 +40,7 @@ fn view() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .child(
             Rectangle::new()

@@ -33,8 +33,8 @@ use amane::*;
 | Code | Does |
 |---|---|
 | `LayerWindow::new().width(w).height(h)` | required first. A number in pixels, or `Full`. |
-| `.anchor_vertical(Vertical::Top)` | `Top`, `Middle` (default), `Bottom` |
-| `.anchor_horizontal(Horizontal::Left)` | `Left`, `Middle` (default), `Right` |
+| `.align_vertical(Vertical::Top)` | `Top`, `Middle` (default), `Bottom` |
+| `.align_horizontal(Horizontal::Left)` | `Left`, `Middle` (default), `Right` |
 | `.margin(Margin { top, right, bottom, left })` | gap from anchored edges, in pixels (`i32`) |
 | `.layer(Layer::Top)` | `Background`, `Bottom`, `Top`, `Overlay` (default) |
 | `.space(Zone::Reserve)` | `Reserve`, `Respect` (default), `Ignore` |
@@ -238,7 +238,7 @@ use amane::*;
 | `Cpu` | `percent` | |
 | `Memory` | `percent`, `used_kib`, `total_kib` | |
 | `Brightness` | `present`, `percent` | `set` |
-| `Audio` | `volume`, `muted`, `microphone_volume`, `microphone_muted` | `set_volume`, `toggle_mute`, `set_microphone_volume`, `toggle_microphone_mute` |
+| `Audio` | `volume`, `muted`, `microphone_volume`, `microphone_muted`, `apps` | `set_volume`, `toggle_mute`, `set_microphone_volume`, `toggle_microphone_mute`, `set_app_volume`, `toggle_app_mute` |
 | `Network` | `connected`, `link`, `ssid`, `strength`, `wifi_enabled`, `connecting`, `access_points` | `scan`, `connect`, `disconnect`, `set_wifi` |
 | `Bluetooth` | `available`, `powered`, `scanning`, `devices` | `set_powered`, `start_scan`, `stop_scan`, `pair`, `connect`, `disconnect`, `forget` |
 | `Media` | `players`, `active`, `title`, `artist`, `art_url`, `playing`, `position`, `length` | `play_pause`, `next`, `previous` |

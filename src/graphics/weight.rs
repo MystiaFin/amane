@@ -1,14 +1,34 @@
+/// how thick the letters are
+///
+/// the font needs that weight installed, and a number from 100 to 900 picks the closest one
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Weight {
+    /// 100
     Thin,
+
+    /// 200
     ExtraLight,
+
+    /// 300
     Light,
+
+    /// 400, normal text
     #[default]
     Regular,
+
+    /// 500
     Medium,
+
+    /// 600
     SemiBold,
+
+    /// 700
     Bold,
+
+    /// 800
     ExtraBold,
+
+    /// 900, the thickest
     Black,
 }
 

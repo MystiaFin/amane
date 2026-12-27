@@ -14,7 +14,7 @@ use crate::{Color, Service};
 const FALLBACK_BACKGROUND: Color = Color::rgb(0x11, 0x11, 0x1b);
 const FALLBACK_ACCENT: Color = Color::rgb(0x89, 0xb4, 0xfa);
 
-// colors taken from an image, usually the wallpaper, most common first
+/// colors taken from an image, usually the wallpaper, most common first
 #[derive(Default)]
 pub struct Palette {
     path: Option<PathBuf>,
@@ -82,10 +82,9 @@ impl Service for Palette {
 }
 
 impl Palette {
-    /*
-     * reads the image right away, so the first frame already has its
-     * colors; 16 is enough for a whole shell's theme
-     */
+    /// reads the image right away, so the first frame already has its colors
+    ///
+    /// 16 is enough for a whole shell's theme
     pub fn open(&mut self, path: &str, count: usize) {
         let path = PathBuf::from(path);
 
@@ -96,41 +95,40 @@ impl Palette {
         self.count = count;
     }
 
-    // sorted by how much of the image each one covers
+    /// sorted by how much of the image each one covers
     pub fn colors(&self) -> &[Color] {
         &self.colors
     }
 
-    // the color the image shows most
+    /// the color the image shows most
     pub fn dominant(&self) -> Color {
         self.colors.first().copied().unwrap_or(FALLBACK_BACKGROUND)
     }
 
-    // the most vivid color, for highlights and the focused workspace
+    /// the most vivid color, for highlights and the focused workspace
     pub fn accent(&self) -> Color {
         pick::most_vivid(&self.colors).unwrap_or(FALLBACK_ACCENT)
     }
 
-    // the darkest color, so light text always reads on it
+    /// the darkest color, so light text always reads on it
     pub fn background(&self) -> Color {
         pick::darkest(&self.colors).unwrap_or(FALLBACK_BACKGROUND)
     }
 
-    // readable on background, tinted by the image when a palette color is readable
+    /// readable on background, tinted by the image when a palette color is readable
     pub fn foreground(&self) -> Color {
         pick::readable_on(self.background(), &self.colors)
     }
 
-    // white or black, for text on top of accent
+    /// white or black, for text on top of accent
     pub fn on_accent(&self) -> Color {
         pick::plain_on(self.accent())
     }
 
-    /*
-     * true when the image looks bright overall, for choosing a light theme;
-     * judged by lightness as the eye sees it, where 50 is middle grey, since
-     * linear brightness calls even a pale pastel picture dark
-     */
+    /// true when the image looks bright overall, for choosing a light theme
+    ///
+    /// judged by lightness as the eye sees it, where 50 is middle grey, since linear brightness
+    /// calls even a pale pastel picture dark
     pub fn light(&self) -> bool {
         let mut total = 0.0;
 

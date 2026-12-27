@@ -1,16 +1,22 @@
 use crate::{Color, Gradient, Image};
 
+/// what a rectangle is painted with
 pub enum Fill {
+    /// one color, a hex string like `"#1e1e2e"` works too
     Color(Color),
 
+    /// colors that blend into each other
     Gradient(Gradient),
 
+    /// a picture
     Image(Image),
 
-    // paints nothing and cuts its shape out of the rectangle holding it
+    /// paints nothing and cuts its shape out of the rectangle holding it
     Mask,
 }
 
+/// a fill that paints nothing and cuts its shape out of the rectangle holding it, like
+/// `.fill(Mask)`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mask;
 

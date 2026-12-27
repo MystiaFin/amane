@@ -15,7 +15,7 @@ fn bar() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(32.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .child(
             Rectangle::new()
                 .width(Parent)

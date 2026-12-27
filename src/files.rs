@@ -11,6 +11,9 @@ pub struct FileChanges {
     buffer: [u8; 4096],
 }
 
+/// waits for each change to a file, so loop over it from a service thread, not from `view()`
+///
+/// its folder has to exist
 /*
  * editors save by writing a new file and renaming it over the old one,
  * which ends a watch on the file itself, so the folder is watched instead

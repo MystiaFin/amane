@@ -7,6 +7,7 @@ use crate::input::Target;
 
 use super::Widget;
 
+/// shows part of a widget that is too tall for its space, and scrolls it up and down
 pub struct ScrollArea {
     // the view builds a fresh area on every redraw, so the offset is kept under this name
     id: &'static str,
@@ -18,6 +19,7 @@ pub struct ScrollArea {
 }
 
 impl ScrollArea {
+    /// the id is where amane keeps how far it is scrolled, so give each scroll area its own
     pub fn new(id: &'static str, child: impl Widget + 'static) -> Self {
         Self {
             id,
@@ -27,12 +29,14 @@ impl ScrollArea {
         }
     }
 
+    /// as wide as its parent lets it unless you set this
     pub fn width(mut self, width: impl Into<Size>) -> Self {
         self.width = width.into();
 
         self
     }
 
+    /// as tall as its parent lets it unless you set this
     pub fn height(mut self, height: impl Into<Size>) -> Self {
         self.height = height.into();
 

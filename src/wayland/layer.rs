@@ -260,7 +260,7 @@ mod tests {
         let bar = LayerWindow::new()
             .width(100.0)
             .height(50.0)
-            .anchor_vertical(Vertical::Top)
+            .align_vertical(Vertical::Top)
             .margin(Margin {
                 top: 5,
                 right: 0,

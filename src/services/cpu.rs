@@ -5,6 +5,7 @@ use crate::Service;
 
 const STAT: &str = "/proc/stat";
 
+/// how busy the processor is, read every 2 seconds
 #[derive(Default)]
 pub struct Cpu {
     // 0 to 100, across all cores
@@ -50,6 +51,9 @@ impl Service for Cpu {
 }
 
 impl Cpu {
+    /// usage across all cores, 0 to 100
+    ///
+    /// the first reading is the average since the machine started
     pub fn percent(&self) -> u8 {
         self.percent
     }

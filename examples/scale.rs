@@ -19,7 +19,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Bottom)
+        .align_vertical(Vertical::Bottom)
         .margin(Margin {
             bottom: 8,
             left: 10,

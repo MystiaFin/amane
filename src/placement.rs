@@ -2,58 +2,78 @@ use crate::graphics::Area;
 
 // bare names for align and justify, so a view can say .justify(Center)
 
+/// the left or top side, for `justify` and `align`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Start;
 
+/// the middle, for `justify` and `align`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Center;
 
+/// the right or bottom side, for `justify` and `align`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct End;
 
-// where a row or column puts each child across the direction it grows in
+/// where a row or column puts each child across the direction it grows in
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Align {
+    /// at the top of a row, or the left of a column
     #[default]
     Start,
 
+    /// in the middle
     Center,
 
+    /// at the bottom of a row, or the right of a column
     End,
 }
 
-// how a row or column spreads its children along the direction it grows in
+/// how a row or column spreads its children along the direction it grows in
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Justify {
+    /// packed together at the start
     #[default]
     Start,
 
+    /// packed together in the middle
     Center,
 
+    /// packed together at the end
     End,
 
-    // first and last child touch the edges, the rest of the space goes between them
+    /// first and last child touch the edges, the rest of the space goes between them
     SpaceBetween,
 
-    // every child gets the same space on both sides, so the edges get half a gap
+    /// every child gets the same space on both sides, so the edges get half a gap
     SpaceAround,
 
-    // the edges and every gap between children get the same space
+    /// the edges and every gap between children get the same space
     SpaceEvenly,
 }
 
+/// how wide or tall a widget wants to be
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Size {
+    /// as big as the parent lets it, sharing free space evenly with other `Parent` children
     Parent,
+
+    /// exactly this many pixels
     Fixed(f32),
 }
 
-// empty space kept between a rectangle's edges and its child
+/// empty space kept between a rectangle's edges and its child
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Padding {
+    /// the space at the top
     pub top: f32,
+
+    /// the space at the right
     pub right: f32,
+
+    /// the space at the bottom
     pub bottom: f32,
+
+    /// the space at the left
     pub left: f32,
 }
 

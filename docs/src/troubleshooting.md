@@ -15,7 +15,7 @@
 |---|---|
 | Normal windows cover the bar | add `.space(Zone::Reserve)` to the bar ([Layer Windows](layer_windows.md)) |
 | The bar covers fullscreen videos | add `.layer(Layer::Top)`. The default is `Overlay`, which is above everything. |
-| The window is in the middle of the screen | add `anchor_vertical` or `anchor_horizontal`. Both default to `Middle`. |
+| The window is in the middle of the screen | add `align_vertical` or `align_horizontal`. Both default to `Middle`. |
 | A color shows bright pink | that hex string is mistyped. Amane shows pink instead of crashing. |
 | An image doesn't show | check the path is absolute and the file is PNG, JPEG, or SVG ([Images](images.md)) |
 | Text runs past its box | add `.elide()` or `.wrap()` ([Text](text.md)) |
