@@ -1,5 +1,7 @@
 use wgpu::{
-    BufferUsages, ColorTargetState, Device, FragmentState, LoadOp, Operations, Queue, RenderPassColorAttachment, RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, StoreOp, TextureFormat, TextureView, VertexState,
+    Buffer, BufferUsages, ColorTargetState, Device, FragmentState, LoadOp, Operations, Queue,
+    RenderPassColorAttachment, RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor,
+    StoreOp, TextureFormat, TextureView, VertexAttribute, VertexBufferLayout, VertexState,
 };
 
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
@@ -10,6 +12,7 @@ pub struct Painter {
     queue: Queue,
 
     boxes: RenderPipeline,
+    color_buffer: Buffer,
 }
 
 impl Painter {
@@ -41,7 +44,15 @@ impl Painter {
                 module: &shader,
                 entry_point: Some("place"),
                 compilation_options: Default::default(),
-                buffers: &[],
+                buffers: &[Some(VertexBufferLayout {
+                    array_stride: (16),
+                    step_mode: (wgpu::VertexStepMode::Instance),
+                    attributes: &[VertexAttribute {
+                        format: wgpu::VertexFormat::Float32x4,
+                        offset: 0,
+                        shader_location: 0,
+                    }],
+                })],
             },
             fragment: Some(FragmentState {
                 module: &shader,
@@ -61,6 +72,7 @@ impl Painter {
             queue,
 
             boxes,
+            color_buffer,
         }
     }
 
@@ -84,6 +96,7 @@ impl Painter {
         });
 
         pass.set_pipeline(&self.boxes);
+        pass.set_vertex_buffer(0, self.color_buffer.slice(..));
 
         // 6 corners make one box
         pass.draw(0..6, 0..1);
