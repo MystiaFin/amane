@@ -14,30 +14,33 @@ static SESSION: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::sess
 
 static SYSTEM: LazyLock<Option<Connection>> = LazyLock::new(|| Connection::system().ok());
 
+/// a connection to d-bus, which most linux system services talk over
+///
+/// a call waits for its answer, so make it from a service thread, not from `view()`
 #[derive(Clone, Copy)]
 pub struct Bus {
     pub(crate) connection: Option<&'static Connection>,
 }
 
 impl Bus {
-    // the user's own programs: media players, notifications, the tray
+    /// the bus of the user's own programs: media players, notifications, the tray
     pub fn session() -> Self {
         Self {
             connection: SESSION.as_ref(),
         }
     }
 
-    // programs shared by every user: NetworkManager, UPower, logind
+    /// the bus shared by every user: NetworkManager, UPower, logind
     pub fn system() -> Self {
         Self {
             connection: SYSTEM.as_ref(),
         }
     }
 
-    /*
-     * a failed call gives Value::Nothing instead of panicking,
-     * because a player or network service that is not running is normal
-     */
+    /// calls a method on another program and waits for its answer
+    ///
+    /// a failed call gives `Value::Nothing` instead of panicking, because a player or network
+    /// service that is not running is normal
     pub fn call(
         &self,
         destination: &str,
@@ -72,6 +75,7 @@ impl Bus {
         }
     }
 
+    /// reads one property of another program, `Value::Nothing` when it can't be read
     pub fn property(&self, destination: &str, path: &str, interface: &str, name: &str) -> Value {
         let arguments = [Argument::from(interface), Argument::from(name)];
 
@@ -84,6 +88,7 @@ impl Bus {
         )
     }
 
+    /// changes one property of another program, a failed change is ignored
     pub fn set_property(
         &self,
         destination: &str,
@@ -108,7 +113,7 @@ impl Bus {
         );
     }
 
-    // sent to everyone watching, and a failed send only means nobody hears it
+    /// sends a signal to everyone watching, and a failed send only means nobody hears it
     pub fn emit(&self, path: &str, interface: &str, name: &str, arguments: &[Argument]) {
         let Some(connection) = self.connection else {
             return;
@@ -125,7 +130,9 @@ impl Bus {
         let _ = connection.emit_signal(None::<&str>, path, interface, name, &body);
     }
 
-    // false when another program already owns the name, amane never takes it from them
+    /// takes a name other programs can call
+    ///
+    /// false when another program already owns it, amane never takes it from them
     pub fn own(&self, name: &str) -> bool {
         let Some(connection) = self.connection else {
             return false;

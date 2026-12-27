@@ -8,6 +8,9 @@ use crate::services::worker;
 
 pub use player::MediaPlayer;
 
+/// what is playing, in any player that supports mpris
+///
+/// the functions here are about the active player, see `active`
 #[derive(Default)]
 pub struct Media {
     players: Vec<MediaPlayer>,
@@ -57,54 +60,64 @@ impl Service for Media {
 }
 
 impl Media {
-    // every open player, in the same order on every poll
+    /// every open player, in the same order on every poll
     pub fn players(&self) -> &[MediaPlayer] {
         &self.players
     }
 
-    // the one playing, or the one shown last, or the first; none when no player is open
+    /// the player shown first: the one playing, or the one shown last, or the first
+    ///
+    /// none when no player is open
     pub fn active(&self) -> Option<&MediaPlayer> {
         self.players.get(self.active?)
     }
 
-    // empty when no player is open
+    /// the track's title, empty when no player is open
     pub fn title(&self) -> &str {
         self.active().map_or("", MediaPlayer::title)
     }
 
+    /// the track's artist, empty when no player is open
     pub fn artist(&self) -> &str {
         self.active().map_or("", MediaPlayer::artist)
     }
 
+    /// the track's album, empty when no player is open
     pub fn album(&self) -> &str {
         self.active().map_or("", MediaPlayer::album)
     }
 
-    // usually a file:// or https:// link to the cover
+    /// a link to the cover, usually `file://` or `https://`
     pub fn art_url(&self) -> &str {
         self.active().map_or("", MediaPlayer::art_url)
     }
 
+    /// true while the active player is playing
     pub fn playing(&self) -> bool {
         self.active().is_some_and(MediaPlayer::playing)
     }
 
+    /// how far into the track it is
     pub fn position(&self) -> Duration {
         self.active().map_or(Duration::ZERO, MediaPlayer::position)
     }
 
+    /// how long the track is
     pub fn length(&self) -> Duration {
         self.active().map_or(Duration::ZERO, MediaPlayer::length)
     }
 
+    /// plays or pauses the active player
     pub fn play_pause() {
         send_to_active("PlayPause");
     }
 
+    /// skips to the active player's next track
     pub fn next() {
         send_to_active("Next");
     }
 
+    /// goes back to the active player's previous track
     pub fn previous() {
         send_to_active("Previous");
     }

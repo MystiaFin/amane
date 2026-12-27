@@ -101,7 +101,7 @@ fn settings() -> Window {
 
 - `title` defaults to `"amane"`.
 - `size` is the size it opens at, 640 by 480 by default. The compositor may give it another size, and a tiling compositor usually does.
-- `resizable` lets the user resize it. It's `false` by default.
+- `resizable` lets the user resize it. It's `true` by default.
 - `on_key` works the same as on a layer window. A normal window gets keyboard focus like any app, so it needs no `Keyboard` setting.
 
 The name, `"settings"` here, tells windows apart. It's used to close the window later.

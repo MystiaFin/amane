@@ -11,7 +11,7 @@ static REQUESTED: AtomicBool = AtomicBool::new(false);
 // the pam service file in /etc/pam.d that checks the password
 const PAM_SERVICE: &str = "login";
 
-// what the lock screen shows while App::lock holds the session
+/// what the lock screen shows while `App::lock` holds the session
 #[derive(Default)]
 pub struct Lock {
     checking: bool,
@@ -34,11 +34,12 @@ impl Service for Lock {
 }
 
 impl Lock {
-    // an authentication attempt is in progress
+    /// true while a password is being checked
     pub fn checking(&self) -> bool {
         self.checking
     }
 
+    /// true when the last attempt was rejected or failed
     pub fn failed(&self) -> bool {
         self.failed
     }
@@ -47,10 +48,10 @@ impl Lock {
         self.unlocked
     }
 
-    /*
-     * locks the session with the view given to App::lock, from a button,
-     * an ipc call or a thread; does nothing while already locked
-     */
+    /// locks the session with the view given to `App::lock`, from a button, an ipc call or a
+    /// thread
+    ///
+    /// does nothing while already locked
     pub fn start() {
         REQUESTED.store(true, Ordering::Relaxed);
 
@@ -77,20 +78,21 @@ impl Lock {
         }
     }
 
-    /*
-     * pam can take seconds to answer, so it runs on its own thread
-     * and the screen unlocks only if it accepts the password
-     */
+    /// checks the password and unlocks the screen only if pam accepts it
+    ///
+    /// pam can take seconds to answer, so it runs on its own thread
     pub fn unlock(password: &str) {
         let _ = Self::begin(PamConfig::new(PAM_SERVICE), Some(String::from(password)));
     }
 
-    /// Starts interactive unlocking for the current user. Use `Pam` to read and answer prompts.
+    /// starts interactive unlocking for the current user
+    ///
+    /// use `Pam` to read and answer prompts
     pub fn authenticate(config: PamConfig) -> Result<(), PamError> {
         Self::begin(config, None)
     }
 
-    /// Cancels this lock's authentication attempt and keeps the session locked.
+    /// cancels this lock's authentication attempt and keeps the session locked
     pub fn abort() {
         let attempt = {
             let mut lock = Self::write();

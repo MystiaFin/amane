@@ -1,3 +1,7 @@
+//! a library for building wayland desktop shells
+//!
+//! bars, docks, launchers, notifications and lock screens
+
 #[cfg(target_env = "gnu")] // skip glibc tuning if there is no glibc
 mod allocator;
 mod animation;

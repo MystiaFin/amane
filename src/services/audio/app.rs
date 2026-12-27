@@ -1,10 +1,8 @@
 use super::pulse::Stream;
 
-/*
- * an app playing sound, with all of its streams under one level;
- * electron apps all call themselves "Chromium", so the process
- * keeps two of them apart
- */
+/// an app playing sound, with all of its streams under one level
+///
+/// electron apps all call themselves `"Chromium"`, so the process keeps two of them apart
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AudioApp {
     // what the app calls itself, like "Firefox"
@@ -27,26 +25,34 @@ pub struct AudioApp {
 }
 
 impl AudioApp {
+    /// what the app calls itself, like `"Firefox"`
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// its icon's name in the icon theme, like `"firefox"`, none when the app gives none
     pub fn icon(&self) -> Option<&str> {
         self.icon.as_deref()
     }
 
+    /// the program's file name, like `"firefox"`, for matching it to a `DesktopApp`
+    ///
+    /// none when the app doesn't say
     pub fn binary(&self) -> Option<&str> {
         self.binary.as_deref()
     }
 
+    /// the id of the process playing the sound, none when the app doesn't say
     pub fn process(&self) -> Option<u32> {
         self.process
     }
 
+    /// its volume, 0 to 100, the loudest of its streams
     pub fn volume(&self) -> u8 {
         self.volume
     }
 
+    /// true only when every one of its streams is muted
     pub fn muted(&self) -> bool {
         self.muted
     }

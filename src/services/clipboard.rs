@@ -9,6 +9,7 @@ static PASTE_REQUESTED: Mutex<Option<String>> = Mutex::new(None);
 // older copies fall off past this, so the history can't grow forever
 const MAX_ENTRIES: usize = 100;
 
+/// the last 100 texts that were copied
 #[derive(Default)]
 pub struct Clipboard {
     list: Vec<String>,
@@ -23,7 +24,7 @@ impl Service for Clipboard {
 }
 
 impl Clipboard {
-    // newest first
+    /// every copied text, newest first
     pub fn list(&self) -> &[String] {
         &self.list
     }
@@ -42,10 +43,9 @@ impl Clipboard {
         self.list.truncate(MAX_ENTRIES);
     }
 
-    /*
-     * types this entry into the app that has focus, like from a click on
-     * a history row; a second paste before the first is typed replaces it
-     */
+    /// types this entry into the app that has focus, like from a click on a history row
+    ///
+    /// a second paste before the first is typed replaces it
     pub fn paste(text: &str) {
         let mut requested = PASTE_REQUESTED
             .lock()

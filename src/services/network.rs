@@ -12,6 +12,8 @@ use crate::{Service, Value};
 pub use access_point::AccessPoint;
 pub use link::Link;
 
+/// the current connection and the wifi networks in range, read from networkmanager once a
+/// second
 #[derive(Default, PartialEq)]
 pub struct Network {
     link: Link,
@@ -61,30 +63,37 @@ impl Service for Network {
 }
 
 impl Network {
+    /// true when there is any connection
     pub fn connected(&self) -> bool {
         self.link != Link::Offline
     }
 
+    /// the kind of connection: wired, wifi or none
     pub fn link(&self) -> Link {
         self.link
     }
 
+    /// the wifi network's name, empty on a wired connection
     pub fn ssid(&self) -> &str {
         &self.ssid
     }
 
+    /// the wifi signal, 0 to 100, and 0 on a wired connection
     pub fn strength(&self) -> u8 {
         self.strength
     }
 
+    /// false when wifi is turned off
     pub fn wifi_enabled(&self) -> bool {
         self.wifi_enabled
     }
 
+    /// true while joining a network
     pub fn connecting(&self) -> bool {
         self.connecting
     }
 
+    /// the wifi networks in range, empty with no wifi device or with wifi turned off
     pub fn access_points(&self) -> &[AccessPoint] {
         &self.access_points
     }
@@ -95,7 +104,7 @@ impl Network {
  * next update shows what changed
  */
 impl Network {
-    // new networks show up in access_points a few seconds later
+    /// looks for wifi networks, new ones show up in `access_points()` a few seconds later
     pub fn scan() {
         worker::run(|| {
             let Some(device) = wifi::device() else {
@@ -106,6 +115,9 @@ impl Network {
         });
     }
 
+    /// joins a wifi network
+    ///
+    /// only a new network that is secured needs the password
     pub fn connect(ssid: &str, password: Option<&str>) {
         let ssid = String::from(ssid);
         let password = password.map(String::from);
@@ -113,6 +125,7 @@ impl Network {
         worker::run(move || join(&ssid, password.as_deref()));
     }
 
+    /// leaves the current wifi network
     pub fn disconnect() {
         worker::run(|| {
             let Some(device) = wifi::device() else {
@@ -123,6 +136,7 @@ impl Network {
         });
     }
 
+    /// turns wifi on or off
     pub fn set_wifi(enabled: bool) {
         worker::run(move || manager::set_wifi(enabled));
     }

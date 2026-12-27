@@ -5,10 +5,9 @@ use crate::{Size, Widget};
 use super::Direction;
 use super::layout::measure;
 
-/*
- * children drawn over each other, the last one on top, all from the
- * stack's top-left corner; move one with Rectangle's translate
- */
+/// children drawn over each other, the last one on top, all from the stack's top-left corner
+///
+/// move one with `Rectangle::translate`
 pub struct Stack {
     children: Vec<Box<dyn Widget>>,
 
@@ -18,6 +17,7 @@ pub struct Stack {
 }
 
 impl Stack {
+    /// takes the widgets from bottom to top, the `children!` macro makes the list
     pub fn new(children: Vec<Box<dyn Widget>>) -> Self {
         Self {
             children,
@@ -26,12 +26,14 @@ impl Stack {
         }
     }
 
+    /// as wide as its widest child unless you set this
     pub fn width(mut self, width: impl Into<Size>) -> Self {
         self.width = Some(width.into());
 
         self
     }
 
+    /// as tall as its tallest child unless you set this
     pub fn height(mut self, height: impl Into<Size>) -> Self {
         self.height = Some(height.into());
 

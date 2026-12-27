@@ -2,21 +2,21 @@ use crate::Rectangle;
 use crate::graphics::{Area, Transform};
 
 impl Rectangle {
-    // clockwise, around the rectangle's center
+    /// turns the rectangle clockwise around its center, in degrees
     pub fn rotate(mut self, degrees: f32) -> Self {
         self.rotation = degrees;
 
         self
     }
 
-    // around the rectangle's center, 1 keeps the size
+    /// grows or shrinks it around its center, 1 keeps the size
     pub fn scale(mut self, scale: f32) -> Self {
         self.scale = scale;
 
         self
     }
 
-    // moves the drawing and the hit area without changing the layout
+    /// moves the drawing and the hit area without changing the layout
     pub fn translate(mut self, x: f32, y: f32) -> Self {
         self.translate_x = x;
         self.translate_y = y;

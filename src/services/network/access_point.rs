@@ -5,7 +5,7 @@ use super::ssid;
 // networkmanager's flag for a network that asks for a password
 const PRIVACY: u32 = 1;
 
-// a wifi network the device can see
+/// a wifi network the device can see
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccessPoint {
     pub(crate) ssid: String,
@@ -40,22 +40,27 @@ impl AccessPoint {
         }
     }
 
+    /// the network's name
     pub fn ssid(&self) -> &str {
         &self.ssid
     }
 
+    /// the signal, 0 to 100
     pub fn strength(&self) -> u8 {
         self.strength
     }
 
+    /// true when it needs a password
     pub fn secured(&self) -> bool {
         self.secured
     }
 
+    /// true for the network the device is on right now
     pub fn active(&self) -> bool {
         self.active
     }
 
+    /// true when networkmanager already has a profile for it, password included
     pub fn saved(&self) -> bool {
         self.saved
     }
