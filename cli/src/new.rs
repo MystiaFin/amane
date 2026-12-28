@@ -55,7 +55,7 @@ pub fn run(folder: Option<&str>, example: bool) -> ExitCode {
     remember(&shell);
 
     // writes the editor's Cargo.toml before the first build
-    project::prepare();
+    let _ = project::prepare();
 
     ExitCode::SUCCESS
 }
