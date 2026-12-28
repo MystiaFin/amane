@@ -15,22 +15,47 @@ pub struct Painter {
     color_buffer: Buffer,
 }
 
+fn to_bytes(values: &[f32]) -> Vec<u8> {
+    let mut values_in_bytes: Vec<u8> = Vec::new();
+
+    for value in values {
+        let bytes = value.to_ne_bytes();
+
+        values_in_bytes.extend_from_slice(&bytes);
+    }
+
+    values_in_bytes
+}
+
 impl Painter {
     // every window shares one device, so it's handed in instead of made here
     pub fn new(device: Device, queue: Queue, format: TextureFormat) -> Self {
+        let corners: [[f32; 2]; 6] = [
+            [-0.5, -0.5],
+            [0.5, -0.5],
+            [-0.5, 0.5],
+            [-0.5, 0.5],
+            [0.5, -0.5],
+            [0.5, 0.5],
+        ];
+
         let color: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
-        let mut color_in_bytes: Vec<u8> = Vec::new();
+        let color_in_bytes = to_bytes(&color);
 
-        for value in color {
-            let bytes = value.to_ne_bytes();
+        // the shader reads each corner's x and y, then its color, then the next corner
+        let mut corner_and_color_in_bytes: Vec<u8> = Vec::new();
 
-            color_in_bytes.extend_from_slice(&bytes);
+        for corner in corners {
+            let corner_in_bytes = to_bytes(&corner);
+
+            corner_and_color_in_bytes.extend_from_slice(&corner_in_bytes);
+            corner_and_color_in_bytes.extend_from_slice(&color_in_bytes);
         }
 
         let color_buffer = device.create_buffer_init(&BufferInitDescriptor {
             label: Some("colors"),
-            contents: &color_in_bytes,
+            contents: &corner_and_color_in_bytes,
             usage: BufferUsages::VERTEX,
         });
 
@@ -45,13 +70,21 @@ impl Painter {
                 entry_point: Some("place"),
                 compilation_options: Default::default(),
                 buffers: &[Some(VertexBufferLayout {
-                    array_stride: (16),
-                    step_mode: (wgpu::VertexStepMode::Instance),
-                    attributes: &[VertexAttribute {
-                        format: wgpu::VertexFormat::Float32x4,
-                        offset: 0,
-                        shader_location: 0,
-                    }],
+                    array_stride: (24),
+                    step_mode: (wgpu::VertexStepMode::Vertex),
+                    // vertex coords
+                    attributes: &[
+                        VertexAttribute {
+                            format: wgpu::VertexFormat::Float32x2,
+                            offset: 0,
+                            shader_location: 1,
+                        },
+                        VertexAttribute {
+                            format: wgpu::VertexFormat::Float32x4,
+                            offset: 8,
+                            shader_location: 0,
+                        },
+                    ],
                 })],
             },
             fragment: Some(FragmentState {
