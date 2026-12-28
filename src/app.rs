@@ -1,11 +1,12 @@
 #[cfg(target_env = "gnu")]
 use crate::allocator;
 use crate::graphics::{GpuSession, font};
-use crate::ipc::IpcHandlers;
+use crate::ipc::{self, IpcCall, IpcHandlers};
 use crate::scale::ScaleFactor;
 use crate::wayland::WaylandApp;
 use crate::window::NamedWindow;
 use crate::{LayerWindow, Monitor, Window};
+use std::{env, process};
 
 /// your shell: the windows it opens and the settings they share
 #[derive(Default)]
@@ -95,6 +96,22 @@ impl App {
 
     /// opens the windows and runs until the shell is stopped, so call it last
     pub fn run(self) {
+        let arguments: Vec<String> = env::args().skip(1).collect();
+
+        // started from a keybind, so pass the call on instead of opening a second shell
+        if arguments.starts_with(&["ipc".into(), "call".into()]) && arguments.len() > 2 {
+            let call = IpcCall::new(&arguments[2], &arguments[3..]);
+
+            let Ok(reply) = ipc::send(&call) else {
+                eprintln!("failed to call: the shell is not running");
+
+                process::exit(1);
+            };
+
+            println!("{}", reply.trim_end());
+
+            return;
+        };
         let no_windows = self.windows.is_empty() && self.normal_windows.is_empty();
 
         if no_windows && self.per_monitor.is_empty() && self.lock.is_none() {
