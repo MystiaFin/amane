@@ -44,6 +44,7 @@
 - [Notifications](notifications.md)
 - [Workspaces](workspaces.md)
 - [Apps](apps.md)
+- [Clipboard](clipboard.md)
 - [Palette](palette.md)
 - [PAM Authentication](pam.md)
 
