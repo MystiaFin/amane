@@ -17,7 +17,7 @@ fn view() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(32.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .space(Zone::Reserve)
         .child(Rectangle::new().width(Parent).height(Parent).fill(Color::BLACK))
@@ -31,7 +31,7 @@ This is a real bar: full width, 32 pixels tall, stuck to the top, above normal w
 The compositor (niri, Hyprland, Sway) owns the screen. A `LayerWindow` is a request to it: "put this on the top edge, at this size, on this layer". Each method sets one part of that request:
 
 - `width` and `height` come first, and are required. A number is a size in pixels. `Full` stretches the window across the whole monitor.
-- `anchor_vertical` and `anchor_horizontal` pick the edges it sticks to.
+- `align_vertical` and `align_horizontal` pick the edges it sticks to.
 - `layer` picks how high in the stack it is.
 - `space` picks whether other windows have to stay out of its way.
 
@@ -52,13 +52,13 @@ A compositor may give a window a different size than it asked for. Use `window_s
 ## Position
 
 ```rust,ignore
-.anchor_vertical(Vertical::Top)          // Top, Middle, or Bottom
-.anchor_horizontal(Horizontal::Right)    // Left, Middle, or Right
+.align_vertical(Vertical::Top)          // Top, Middle, or Bottom
+.align_horizontal(Horizontal::Right)    // Left, Middle, or Right
 ```
 
 Both default to `Middle`, so a window with no anchors sits in the center of the screen.
 
-A `Full` size anchors both opposite edges on its own. A `Full` width is stuck to the left and the right edge, whatever `anchor_horizontal` says.
+A `Full` size anchors both opposite edges on its own. A `Full` width is stuck to the left and the right edge, whatever `align_horizontal` says.
 
 To keep a gap from the edges, use a margin. The numbers are pixels:
 
@@ -74,12 +74,12 @@ A margin only pushes away from an edge the window is anchored to. A negative mar
 .layer(Layer::Top)
 ```
 
-| Layer | Sits | Use it for |
-|---|---|---|
-| `Background` | under everything | wallpapers |
-| `Bottom` | under normal windows | desktop widgets |
-| `Top` | above normal windows | bars, docks |
-| `Overlay` | above everything, even fullscreen windows | popups, launchers, OSDs |
+| Layer        | Sits                                      | Use it for              |
+| ------------ | ----------------------------------------- | ----------------------- |
+| `Background` | under everything                          | wallpapers              |
+| `Bottom`     | under normal windows                      | desktop widgets         |
+| `Top`        | above normal windows                      | bars, docks             |
+| `Overlay`    | above everything, even fullscreen windows | popups, launchers, OSDs |
 
 The default is `Overlay`. Set `Top` for a bar, or it covers fullscreen videos.
 
@@ -89,13 +89,17 @@ The default is `Overlay`. Set `Top` for a bar, or it covers fullscreen videos.
 .space(Zone::Reserve)
 ```
 
-| Zone | Effect |
-|---|---|
-| `Reserve` | Other windows are kept out of the strip this window covers. Use it for bars. |
-| `Respect` | Reserves nothing, and moves out of the space other windows reserve. This is the default. |
-| `Ignore` | Reserves nothing, and covers the space other windows reserve too. Use it for full-screen overlays. |
+| Zone      | Effect                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| `Reserve` | Other windows are kept out of the strip this window covers. Use it for bars.                       |
+| `Respect` | Reserves nothing, and moves out of the space other windows reserve. This is the default.           |
+| `Ignore`  | Reserves nothing, and covers the space other windows reserve too. Use it for full-screen overlays. |
 
-`Reserve` reserves the window's height, or its width for a window anchored to the left or right edge with a fixed width.
+`Reserve` reserves the window's height, or its width for a window anchored to the left or right edge with a fixed width. You can override this behavior and reserve a certain amount of pixels using
+
+```rust,ignore
+.reserve(24.0)
+```
 
 ## Keyboard
 
@@ -105,11 +109,11 @@ A layer window gets no keys by default. To type into it, ask for keyboard focus:
 .keyboard(Keyboard::OnDemand)
 ```
 
-| Keyboard | Effect |
-|---|---|
-| `None` | Never gets keys. This is the default. |
-| `OnDemand` | Gets keys after you click it, like a normal window. Use it for a search box in a panel. |
-| `Exclusive` | Takes all keys as long as it's open. Use it for launchers and menus. |
+| Keyboard    | Effect                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------- |
+| `None`      | Never gets keys. This is the default.                                                   |
+| `OnDemand`  | Gets keys after you click it, like a normal window. Use it for a search box in a panel. |
+| `Exclusive` | Takes all keys as long as it's open. Use it for launchers and menus.                    |
 
 [Input](input.md) covers what to do with the keys.
 

@@ -1,8 +1,12 @@
 use crate::Full;
 
+/// how round a rectangle's corners are
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Radius {
+    /// half of the shorter side, so a pill, or a circle when it is square
     Full,
+
+    /// this many pixels
     Fixed(f32),
 }
 

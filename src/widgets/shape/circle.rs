@@ -3,6 +3,7 @@ use crate::graphics::{self, PathBuilder};
 
 use super::{Shape, Style, round};
 
+/// a full circle
 pub struct Circle {
     pub(crate) center: Option<(f32, f32)>,
     pub(crate) radius: Size,
@@ -10,7 +11,7 @@ pub struct Circle {
 }
 
 impl Circle {
-    // sits in the middle of the canvas, as big as fits
+    /// sits in the middle of the canvas, as big as fits
     pub fn new() -> Self {
         Self {
             center: None,
@@ -19,12 +20,14 @@ impl Circle {
         }
     }
 
+    /// where its middle is, the middle of the canvas by default
     pub fn center(mut self, x: f32, y: f32) -> Self {
         self.center = Some((x, y));
 
         self
     }
 
+    /// how far the edge is from the middle, as big as fits by default
     pub fn radius(mut self, radius: impl Into<Size>) -> Self {
         self.radius = radius.into();
 

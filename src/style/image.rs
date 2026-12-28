@@ -2,6 +2,9 @@ use std::path::{Path, PathBuf};
 
 use crate::graphics::{Area, image};
 
+/// a picture to fill a rectangle with, png, jpeg or svg
+///
+/// it loads in the background and shows up once it is ready
 pub struct Image {
     pub(crate) path: PathBuf,
     pub(crate) fit: Fit,
@@ -26,6 +29,9 @@ pub enum Fit {
 }
 
 impl Image {
+    /// fills the whole rectangle, cutting off what spills past the edges
+    ///
+    /// use it for wallpapers and covers
     pub fn cover(path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
@@ -35,6 +41,9 @@ impl Image {
         }
     }
 
+    /// shows the whole image, leaving the rest of the rectangle empty
+    ///
+    /// use it for icons
     pub fn contain(path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
@@ -44,6 +53,7 @@ impl Image {
         }
     }
 
+    /// fills the rectangle exactly, bending the image's shape to match
     pub fn stretch(path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
@@ -53,31 +63,28 @@ impl Image {
         }
     }
 
-    /*
-     * keeps a small copy big enough to cover width by height, for pictures
-     * shown far smaller than their file, like a list of wallpapers
-     */
+    /// keeps a small copy big enough to cover width by height, for pictures shown far smaller
+    /// than their file, like a list of wallpapers
     pub fn thumbnail(mut self, width: u32, height: u32) -> Self {
         self.thumbnail = Some((width, height));
 
         self
     }
 
-    /*
-     * blurs the decoded copy once, radius counted in its own pixels; with a
-     * small thumbnail stretched far bigger, like a blurred backdrop, it
-     * looks smooth instead of blocky and costs nothing per frame
-     */
+    /// blurs the decoded copy once, radius counted in its own pixels
+    ///
+    /// with a small thumbnail stretched far bigger, like a blurred backdrop, it looks smooth
+    /// instead of blocky and costs nothing per frame
     pub fn blurred(mut self, radius: u32) -> Self {
         self.blur = radius;
 
         self
     }
 
-    /*
-     * starts decoding the file if nothing asked for it yet, and says whether
-     * it is ready to draw; a file that can't be read never becomes ready
-     */
+    /// starts decoding the file if nothing asked for it yet, and says whether it is ready to
+    /// draw
+    ///
+    /// a file that can't be read never becomes ready
     pub fn loaded(path: impl AsRef<Path>) -> bool {
         let path = path.as_ref();
 

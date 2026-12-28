@@ -1,0 +1,36 @@
+name: release
+
+on:
+  release:
+    types: [published]
+  # a test run, it builds the cli without uploading it
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    # a binary needs a glibc at least as new as the one it was built with, so this stays on an older debian
+    container: rust:bookworm
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: >
+          apt-get update && apt-get install -y gh pkg-config libwayland-dev libxkbcommon-dev
+          libfontconfig-dev libfreetype-dev libexpat1-dev libpulse-dev libpam0g-dev
+
+      - run: cargo build --release --locked -p amane-cli
+
+      # a broken binary fails here instead of reaching users
+      - run: ./target/release/amane new /tmp/shell
+
+      - run: tar -czf amane-x86_64-linux.tar.gz -C target/release amane
+
+      - if: github.event_name == 'release'
+        run: gh release upload "$TAG" amane-x86_64-linux.tar.gz --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}

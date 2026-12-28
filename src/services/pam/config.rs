@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use super::PamError;
 
+/// which pam policy checks the user, and which user
 #[derive(Debug, Clone)]
 pub struct PamConfig {
     service: String,
@@ -19,7 +20,7 @@ pub(super) struct PreparedConfig {
 }
 
 impl PamConfig {
-    // the name of a policy file in /etc/pam.d, or in config_directory
+    /// takes the name of a policy file in `/etc/pam.d`, or in `config_directory`
     pub fn new(service: &str) -> Self {
         Self {
             service: String::from(service),
@@ -28,11 +29,13 @@ impl PamConfig {
         }
     }
 
+    /// the user to check, `$USER` by default
     pub fn user(mut self, user: &str) -> Self {
         self.user = Some(String::from(user));
         self
     }
 
+    /// looks for the policy file in this folder instead of `/etc/pam.d`
     pub fn config_directory(mut self, directory: impl AsRef<Path>) -> Self {
         self.directory = Some(directory.as_ref().to_path_buf());
         self

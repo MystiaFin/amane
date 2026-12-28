@@ -11,6 +11,7 @@ const MEMINFO: &str = "/proc/meminfo";
  */
 const SHOWN_STEP: u64 = 100 * 1024;
 
+/// how much memory is in use, read every 2 seconds
 #[derive(Default)]
 pub struct Memory {
     // in kibibytes, the unit the kernel reports
@@ -46,16 +47,19 @@ impl Service for Memory {
 }
 
 impl Memory {
+    /// all the memory there is, in kibibytes
     pub fn total_kib(&self) -> u64 {
         self.total
     }
 
-    // what programs hold; cache the kernel can free right away doesn't count
+    /// what programs hold, in kibibytes
+    ///
+    /// cache the kernel can free right away doesn't count
     pub fn used_kib(&self) -> u64 {
         self.total.saturating_sub(self.available)
     }
 
-    // 0 to 100
+    /// how much memory is in use, 0 to 100
     pub fn percent(&self) -> u8 {
         if self.total == 0 {
             return 0;

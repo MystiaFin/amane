@@ -13,7 +13,7 @@ use crate::Service;
 
 pub use desktop_app::DesktopApp;
 
-// the programs a launcher can show, read from the .desktop files in the xdg data dirs
+/// the programs a launcher can show, read from the `.desktop` files in the xdg data dirs
 #[derive(Default)]
 pub struct Apps {
     list: Vec<DesktopApp>,
@@ -51,7 +51,7 @@ impl Service for Apps {
 }
 
 impl Apps {
-    // sorted by name, without the ones marked hidden or not to be shown
+    /// every program, sorted by name, without the ones marked hidden or not to be shown
     pub fn list(&self) -> &[DesktopApp] {
         &self.list
     }

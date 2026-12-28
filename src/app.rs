@@ -7,6 +7,7 @@ use crate::wayland::WaylandApp;
 use crate::window::NamedWindow;
 use crate::{LayerWindow, Monitor, Window};
 
+/// your shell: the windows it opens and the settings they share
 #[derive(Default)]
 pub struct App {
     font: Option<String>,
@@ -22,70 +23,77 @@ pub struct App {
 }
 
 impl App {
+    /// an app with no windows yet
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// the font family every text uses unless it picks its own, your system's `sans-serif` by
+    /// default
     pub fn font(mut self, family: &str) -> Self {
         self.font = Some(String::from(family));
 
         self
     }
 
-    /// Scales every window and its widgets, in addition to the monitor's scale.
+    /// scales every window and its widgets, in addition to the monitor's scale
     ///
-    /// The default is `1.0`. Panics if the factor is not positive and finite.
+    /// the default is `1.0`
+    ///
+    /// panics if the factor is not positive and finite
     pub fn scale_factor(mut self, factor: f32) -> Self {
         self.scale_factor = ScaleFactor::new(factor);
 
         self
     }
 
-    // each call adds one more window, on the monitor the compositor chooses
+    /// each call adds one more window, on the monitor the compositor chooses
     pub fn window(mut self, view: fn() -> LayerWindow) -> Self {
         self.windows.push(view);
 
         self
     }
 
-    // a regular desktop window with a title bar, next to layer windows; close_window takes the name
+    /// a regular desktop window with a title bar, next to layer windows
+    ///
+    /// `close_window` takes the name
     pub fn normal_window(mut self, name: &'static str, view: fn() -> Window) -> Self {
         self.normal_windows.push((name, view));
 
         self
     }
 
-    // one window on every monitor, following monitors as they are plugged in and out
+    /// one window on every monitor, following monitors as they are plugged in and out
     pub fn window_per_monitor(mut self, view: fn(&Monitor) -> LayerWindow) -> Self {
         self.per_monitor.push(view);
 
         self
     }
 
-    /*
-     * the lock screen, shown on every monitor once Lock::start locks the session;
-     * it stays locked until Lock::unlock gets a password pam accepts
-     */
+    /// the lock screen, shown on every monitor once `Lock::start` locks the session
+    ///
+    /// it stays locked until `Lock::unlock` gets a password pam accepts
     pub fn lock(mut self, view: fn(&Monitor) -> LayerWindow) -> Self {
         self.lock = Some(view);
 
         self
     }
 
-    // lets `amane ipc call <name> [arguments...]` run the handler while the shell is running
+    /// lets `amane ipc call <name> [arguments...]` run the handler while the shell is running
     pub fn ipc(mut self, name: &str, handler: fn(&[String]) -> String) -> Self {
         self.handlers.insert(name, handler);
 
         self
     }
 
-    /// Runs without an IPC socket, allowing a standalone app alongside the shell.
+    /// runs without an IPC socket, allowing a standalone app alongside the shell
     pub fn without_ipc(mut self) -> Self {
         self.ipc_disabled = true;
 
         self
     }
 
+    /// opens the windows and runs until the shell is stopped, so call it last
     pub fn run(self) {
         let no_windows = self.windows.is_empty() && self.normal_windows.is_empty();
 

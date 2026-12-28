@@ -17,7 +17,7 @@ fn bar() -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .child(Rectangle::new().width(Parent).height(Parent).fill("#1e1e2e"))
 }
 
@@ -25,8 +25,8 @@ fn corner() -> LayerWindow {
     LayerWindow::new()
         .width(200.0)
         .height(60.0)
-        .anchor_vertical(Vertical::Bottom)
-        .anchor_horizontal(Horizontal::Right)
+        .align_vertical(Vertical::Bottom)
+        .align_horizontal(Horizontal::Right)
         .child(Rectangle::new().width(Parent).height(Parent).fill("#313244"))
 }
 ```
@@ -50,7 +50,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
     LayerWindow::new()
         .width(Full)
         .height(30.0)
-        .anchor_vertical(Vertical::Top)
+        .align_vertical(Vertical::Top)
         .layer(Layer::Top)
         .child(
             Rectangle::new()
@@ -101,7 +101,7 @@ fn settings() -> Window {
 
 - `title` defaults to `"amane"`.
 - `size` is the size it opens at, 640 by 480 by default. The compositor may give it another size, and a tiling compositor usually does.
-- `resizable` lets the user resize it. It's `false` by default.
+- `resizable` lets the user resize it. It's `true` by default.
 - `on_key` works the same as on a layer window. A normal window gets keyboard focus like any app, so it needs no `Keyboard` setting.
 
 The name, `"settings"` here, tells windows apart. It's used to close the window later.

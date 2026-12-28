@@ -1,5 +1,6 @@
 use std::time::SystemTime;
 
+/// one message a program sent
 #[derive(Debug, Clone)]
 pub struct Notification {
     pub(crate) id: u32,
@@ -27,7 +28,7 @@ pub struct Notification {
     pub(crate) received: SystemTime,
 }
 
-// a button a notification asks for, like "reply" or "open"
+/// a button a notification asks for, like `"reply"` or `"open"`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Action {
     pub(crate) key: String,
@@ -35,74 +36,82 @@ pub struct Action {
     pub(crate) label: String,
 }
 
+/// how important the sender says a notification is
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Urgency {
+    /// can wait
     Low,
 
-    // what a notification without the hint gets
+    /// what a notification without the hint gets
     #[default]
     Normal,
 
+    /// needs attention now, like an empty battery
     Critical,
 }
 
 impl Notification {
-    // pass this to Notifications::dismiss
+    /// its number, pass this to `Notifications::dismiss`
     pub fn id(&self) -> u32 {
         self.id
     }
 
+    /// the name of the program that sent it
     pub fn app_name(&self) -> &str {
         &self.app_name
     }
 
-    // the one-line title
+    /// the one-line title
     pub fn summary(&self) -> &str {
         &self.summary
     }
 
-    // may be empty, and may hold simple markup like <b>
+    /// the text under the title
+    ///
+    /// may be empty, and may hold simple markup like `<b>`
     pub fn body(&self) -> &str {
         &self.body
     }
 
-    // an icon name like "firefox", a file path, or empty
+    /// an icon name like `"firefox"`, a file path, or empty
     pub fn icon(&self) -> &str {
         &self.icon
     }
 
-    // a picture for this one notification, like a sender's avatar: a file path, a file url, or empty
+    /// a picture for this one notification, like a sender's avatar: a file path, a file url, or
+    /// empty
     pub fn image(&self) -> &str {
         &self.image
     }
 
+    /// how important the sender says it is
     pub fn urgency(&self) -> Urgency {
         self.urgency
     }
 
-    // the buttons to show, in the order the sender gave them
+    /// the buttons to show, in the order the sender gave them
     pub fn actions(&self) -> &[Action] {
         &self.actions
     }
 
-    // whether clicking the notification itself does something, see Notifications::click
+    /// whether clicking the notification itself does something, see `Notifications::click`
     pub fn has_default_action(&self) -> bool {
         self.has_default
     }
 
-    // when it arrived, or when the sender last replaced it
+    /// when it arrived, or when the sender last replaced it
     pub fn received(&self) -> SystemTime {
         self.received
     }
 }
 
 impl Action {
-    // pass this to Notifications::invoke
+    /// its name for the sender, pass this to `Notifications::invoke`
     pub fn key(&self) -> &str {
         &self.key
     }
 
-    // the text to show on the button
+    /// the text to show on the button
     pub fn label(&self) -> &str {
         &self.label
     }

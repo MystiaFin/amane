@@ -22,9 +22,10 @@ fn view() -> LayerWindow {
     let total = media.length().as_secs();
 
     let label = format!(
-        "{} - {}  {}:{:02} / {}:{:02}",
+        "{} - {} • {}  {}:{:02} / {}:{:02}",
         media.artist(),
         media.title(),
+        media.album(),
         seconds / 60,
         seconds % 60,
         total / 60,
@@ -60,6 +61,7 @@ With several players open, the functions on `Media` itself show and control one 
 |---|---|
 | `title()` | the track's title, empty when no player is open |
 | `artist()` | the track's artist |
+| `album()` | the track's album |
 | `art_url()` | a link to the cover art, usually `file://...` or `https://...` |
 | `playing()` | `true` while playing |
 | `position()` | how far into the track, as a `Duration` |
@@ -96,7 +98,7 @@ fn view() -> LayerWindow {
 }
 
 fn player_row(player: &MediaPlayer) -> Rectangle {
-    let label = format!("{}: {} - {}", player.identity(), player.artist(), player.title());
+    let label = format!("{}: {} - {} • {}", player.identity(), player.artist(), player.title(), player.album());
 
     // the closure keeps its own copy, so it keeps controlling this player
     let target = player.clone();

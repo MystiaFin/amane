@@ -1,6 +1,9 @@
 use crate::Color;
 use crate::graphics::Area;
 
+/// a shadow for `Rectangle::shadow`
+///
+/// sharp and right under the rectangle until you blur or offset it
 pub struct Shadow {
     pub(crate) color: Color,
     pub(crate) opacity: f32,
@@ -23,26 +26,31 @@ pub enum Kind {
 }
 
 impl Shadow {
+    /// cast behind the rectangle
     pub fn drop(color: impl Into<Color>) -> Self {
         Self::new(color.into(), Kind::Drop)
     }
 
+    /// along the inside edge, as if the rectangle were pressed in
     pub fn inner(color: impl Into<Color>) -> Self {
         Self::new(color.into(), Kind::Inner)
     }
 
+    /// how strong it is, 0 is invisible and 1 is the color as given, the default
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = opacity;
 
         self
     }
 
+    /// how soft its edge is, in pixels, 0 by default
     pub fn blur(mut self, amount: f32) -> Self {
         self.blur = amount;
 
         self
     }
 
+    /// how far it moves right and down, in pixels
     pub fn offset(mut self, x: f32, y: f32) -> Self {
         self.x = x;
         self.y = y;

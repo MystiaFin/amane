@@ -14,6 +14,9 @@ use super::Widget;
 
 use corners::Rounding;
 
+/// a box that can be painted, rounded and clicked, and holds one child
+///
+/// buttons, cards and backgrounds are all rectangles
 pub struct Rectangle {
     pub(crate) width: Size,
     pub(crate) height: Size,
@@ -59,7 +62,9 @@ pub struct RectangleNeedsHeight {
 }
 
 impl Rectangle {
-    // hands out a builder that needs a width, then a height, so neither can be forgotten
+    /// starts a rectangle
+    ///
+    /// it needs a width, then a height, before anything else
     #[allow(clippy::new_ret_no_self)]
     pub fn new() -> RectangleNeedsWidth {
         RectangleNeedsWidth
@@ -96,12 +101,16 @@ impl Rectangle {
         }
     }
 
+    /// what it is painted with: a hex string, a `Color`, a `Gradient`, an `Image` or `Mask`
+    ///
+    /// with no fill it is invisible
     pub fn fill(mut self, fill: impl Into<Fill>) -> Self {
         self.fill = fill.into();
 
         self
     }
 
+    /// a line along the inside edge, this many pixels thick
     pub fn border(mut self, thickness: f32, color: impl Into<Color>) -> Self {
         self.border_thickness = thickness;
         self.border_color = color.into();
@@ -109,40 +118,42 @@ impl Rectangle {
         self
     }
 
-    // blurs what's drawn behind the rectangle, in logical pixels
+    /// blurs what's drawn behind the rectangle, in logical pixels
+    ///
+    /// only what this window drew, not other windows
     pub fn blur(mut self, amount: f32) -> Self {
         self.blur = amount;
 
         self
     }
 
-    // 0 is invisible, 1 fully shown
+    /// fades the rectangle and everything inside it, 0 is invisible and 1 fully shown
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = opacity;
 
         self
     }
 
+    /// a shadow behind the rectangle or along its inside edge, see `Shadow`
     pub fn shadow(mut self, shadow: Shadow) -> Self {
         self.shadow = Some(shadow);
 
         self
     }
 
-    /*
-     * a wgsl, or .glsl and .frag, fragment shader drawn over the fill;
-     * it gets uv, size and time, see examples/shader.rs
-     */
+    /// a wgsl, or `.glsl` and `.frag`, fragment shader drawn over the fill
+    ///
+    /// it gets `uv`, `size` and `time`, see `examples/shader.rs`
     pub fn shader(mut self, path: impl Into<PathBuf>) -> Self {
         self.shader = Some(path.into());
 
         self
     }
 
-    /*
-     * numbers the shader reads as `values`, up to 16 rows of four,
-     * like the rectangles a shader should draw; rows left out are 0
-     */
+    /// numbers the shader reads as `values`, up to 16 rows of four, like the rectangles a
+    /// shader should draw
+    ///
+    /// rows left out are 0
     pub fn shader_values(mut self, values: Vec<[f32; 4]>) -> Self {
         assert!(
             values.len() <= VALUE_ROWS,
@@ -154,20 +165,23 @@ impl Rectangle {
         self
     }
 
+    /// the one widget inside it
+    ///
+    /// for several, pass a `Row`, `Column` or `Stack`
     pub fn child(mut self, child: impl Widget + 'static) -> Self {
         self.child = Some(Box::new(child));
 
         self
     }
 
-    // space between the edges and the child, one number for every side or a Padding for each
+    /// space between the edges and the child, one number for every side or a `Padding` for each
     pub fn padding(mut self, padding: impl Into<Padding>) -> Self {
         self.padding = padding.into();
 
         self
     }
 
-    // where the child sits inside the padding, left to right and then top to bottom
+    /// where the child sits inside the padding, left to right and then top to bottom
     pub fn align_child(mut self, horizontal: impl Into<Align>, vertical: impl Into<Align>) -> Self {
         self.child_horizontal = horizontal.into();
         self.child_vertical = vertical.into();
@@ -175,7 +189,7 @@ impl Rectangle {
         self
     }
 
-    // the child only shows inside the rectangle, following its rounded corners
+    /// the child only shows inside the rectangle, following its rounded corners
     pub fn clip(mut self) -> Self {
         self.clip = true;
 

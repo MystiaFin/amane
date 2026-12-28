@@ -17,6 +17,9 @@ pub type TextHandler = Rc<dyn Fn(String)>;
 
 const CURSOR_WIDTH: f32 = 1.5;
 
+/// a one-line box you can type in
+///
+/// its window needs `keyboard` set to get any keys
 pub struct TextInput {
     // the view builds a fresh input on every redraw, so the text is kept under this name
     id: &'static str,
@@ -37,6 +40,7 @@ pub struct TextInput {
 }
 
 impl TextInput {
+    /// the id is where amane keeps the typed text, so give each input its own
     pub fn new(id: &'static str) -> Self {
         Self {
             id,
@@ -51,44 +55,49 @@ impl TextInput {
         }
     }
 
+    /// as wide as its parent lets it unless you set this
     pub fn width(mut self, width: impl Into<Size>) -> Self {
         self.width = width.into();
 
         self
     }
 
+    /// how big the letters are, 16 by default
     pub fn size(mut self, size: f32) -> Self {
         self.size = size;
 
         self
     }
 
+    /// the color of the letters, black by default
     pub fn color(mut self, color: Color) -> Self {
         self.color = color;
 
         self
     }
 
-    // shown faded while the input is empty
+    /// shown faded while the input is empty
     pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
         self.placeholder = placeholder.into();
 
         self
     }
 
+    /// shows dots instead of the text, the handlers still get the real text
     pub fn password(mut self) -> Self {
         self.password = true;
 
         self
     }
 
+    /// takes the keys as soon as it is drawn, no click needed
     pub fn focused(mut self) -> Self {
         self.focused = true;
 
         self
     }
 
-    // replaces what the input holds, with the cursor at the end
+    /// replaces what the input with this id holds, with the cursor at the end
     pub fn set_text(id: &'static str, text: &str) {
         let field = Field {
             text: String::from(text),
@@ -98,14 +107,14 @@ impl TextInput {
         fields::set(id, field);
     }
 
-    // runs after every change to the text, with the whole new text
+    /// runs after every change to the text, with the whole new text
     pub fn on_change(mut self, handler: impl Fn(String) + 'static) -> Self {
         self.on_change = Some(Rc::new(handler));
 
         self
     }
 
-    // runs when Enter is pressed
+    /// runs with the text when `Enter` is pressed
     pub fn on_submit(mut self, handler: impl Fn(String) + 'static) -> Self {
         self.on_submit = Some(Rc::new(handler));
 

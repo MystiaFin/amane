@@ -26,7 +26,7 @@ use std::time::Duration;
 use crate::changes;
 
 pub use apps::{Apps, DesktopApp};
-pub use audio::Audio;
+pub use audio::{Audio, AudioApp};
 pub use battery::Battery;
 pub use bluetooth::{Bluetooth, BluetoothDevice};
 pub use brightness::Brightness;
@@ -43,24 +43,29 @@ pub use workspace::Workspace;
 pub use workspaces::Workspaces;
 pub use write::Write;
 
+/// data that lives between frames and redraws the windows that read it when it changes
+///
+/// there is one of each, started the first time it is read
 pub trait Service: Send + Sync + Sized + 'static {
+    /// the first value, made the first time anything reads the service
     fn new() -> Self;
 
+    /// how long to wait between two calls to `update`, one second by default
     fn interval() -> Duration {
         Duration::from_secs(1)
     }
 
-    // reads the source again and says whether anything a window shows changed
+    /// reads the source again and says whether anything a window shows changed
+    ///
+    /// does nothing by default
     fn update(&mut self) -> bool {
         false
     }
 
-    /*
-     * runs on the service's own thread, so waiting here never
-     * freezes drawing; event-driven services replace it with their
-     * own loop, and services that only change through input with
-     * an empty one
-     */
+    /// runs on the service's own thread, so waiting here never freezes drawing
+    ///
+    /// event-driven services replace it with their own loop, and services that only change
+    /// through input with an empty one
     fn listen() {
         loop {
             thread::sleep(Self::interval());
@@ -74,6 +79,9 @@ pub trait Service: Send + Sync + Sized + 'static {
         }
     }
 
+    /// the current value
+    ///
+    /// reading it in a view also redraws that window whenever the service changes
     fn read() -> RwLockReadGuard<'static, Self> {
         // remembered, so a later change redraws only the windows that read it
         changes::note_read(TypeId::of::<Self>());
@@ -83,10 +91,10 @@ pub trait Service: Send + Sync + Sized + 'static {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    /*
-     * for input handlers: inside view() a read of the same
-     * service is still held, so this would wait forever
-     */
+    /// the value to change, and every window that reads it redraws afterwards
+    ///
+    /// for input handlers and service threads only, inside `view()` a read of the same service
+    /// is still held, so this would wait forever
     fn write() -> Write<Self> {
         let guard = store::find::<Self>()
             .write()

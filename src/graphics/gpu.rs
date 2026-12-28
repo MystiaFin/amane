@@ -40,7 +40,7 @@ use vello::wgpu::{
     Texture, TextureFormat,
 };
 
-use crate::graphics::gpu::quads::Backend;
+use crate::graphics::gpu::quads::{Backend, Quads};
 use crate::graphics::image::Bitmap;
 use pass::Pass;
 use shader::Shader;
@@ -134,7 +134,7 @@ impl Gpu {
             .flags
             .contains(DownlevelFlags::VERTEX_STORAGE);
 
-        let mut quads = Quads::new(
+        let quads = Quads::new(
             &device,
             &queue,
             if supports_vertex_storage {
