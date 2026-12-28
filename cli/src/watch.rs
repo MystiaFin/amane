@@ -6,9 +6,18 @@ use std::time::{Duration, SystemTime};
 // a rebuild takes seconds, so checking twice a second is quick enough
 const INTERVAL: Duration = Duration::from_millis(500);
 
-pub fn wait_for_change(folder: &Path, before: Option<SystemTime>) {
+// the latest save time of each watched part, kept apart so a write by amane itself
+// can be told from a save by the user
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Snapshot {
+    pub source: Option<SystemTime>,
+    pub manifest: Option<SystemTime>,
+    pub lock: Option<SystemTime>,
+}
+
+pub fn wait_for_change(config: &Path, before: &Snapshot) {
     loop {
-        if snapshot(folder) != before {
+        if &snapshot(config) != before {
             return;
         }
 
@@ -16,8 +25,15 @@ pub fn wait_for_change(folder: &Path, before: Option<SystemTime>) {
     }
 }
 
-// the newest time in the folder, which moves forward whenever anything in it is saved
-pub fn snapshot(folder: &Path) -> Option<SystemTime> {
+pub fn snapshot(config: &Path) -> Snapshot {
+    Snapshot {
+        source: snapshot_folder(&config.join("src")),
+        manifest: modified(&config.join("Cargo.toml")),
+        lock: modified(&config.join("Cargo.lock")),
+    }
+}
+
+fn snapshot_folder(folder: &Path) -> Option<SystemTime> {
     // folders count too, since adding or removing a file only changes its folder's time
     let mut latest = modified(folder);
 
@@ -29,7 +45,7 @@ pub fn snapshot(folder: &Path) -> Option<SystemTime> {
         let path = entry.path();
 
         let time = if path.is_dir() {
-            snapshot(&path)
+            snapshot_folder(&path)
         } else {
             modified(&path)
         };
