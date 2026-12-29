@@ -27,11 +27,13 @@ fn to_bytes(values: &[f32]) -> Vec<u8> {
     values_in_bytes
 }
 
+#[derive(Default)]
 struct Rectangle {
     x: f32,
     y: f32,
     width: f32,
     height: f32,
+    radius: f32,
     color: [f32; 4],
 }
 
@@ -42,9 +44,12 @@ fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
         let position_and_size_in_bytes =
             to_bytes(&[rectangle.x, rectangle.y, rectangle.width, rectangle.height]);
         let color_in_bytes = to_bytes(&rectangle.color);
+        let radius_in_bytes = to_bytes(&[rectangle.radius]);
+
 
         values_in_bytes.extend_from_slice(&position_and_size_in_bytes);
         values_in_bytes.extend_from_slice(&color_in_bytes);
+        values_in_bytes.extend_from_slice(&radius_in_bytes);
     }
 
     values_in_bytes
@@ -59,7 +64,8 @@ impl Painter {
                 y: -0.5,
                 width: 0.5,
                 height: 0.5,
-                color: [0.0, 1.0, 0.0, 1.0],
+                color: [0.0, 1.0, 0.0, 1.0], // green
+                radius: 0.2,
             },
             Rectangle {
                 x: 0.2,
@@ -67,6 +73,7 @@ impl Painter {
                 width: 0.5,
                 height: 0.5,
                 color: [0.0, 0.0, 1.0, 1.0],
+                ..Default::default()
             },
         ];
 
@@ -92,7 +99,7 @@ impl Painter {
                 entry_point: Some("place"),
                 compilation_options: Default::default(),
                 buffers: &[Some(VertexBufferLayout {
-                    array_stride: (8 * 4),
+                    array_stride: size_of::<Rectangle>() as u64,
                     step_mode: (wgpu::VertexStepMode::Instance),
                     attributes: &[
                         VertexAttribute {
