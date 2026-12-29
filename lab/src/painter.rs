@@ -10,9 +10,9 @@ pub struct Painter {
     device: Device,
     queue: Queue,
 
-    boxes: RenderPipeline,
-    box_buffer: Buffer,
-    box_count: u32,
+    rectangle_pipeline: RenderPipeline,
+    rectangle_buffer: Buffer,
+    rectangle_count: u32,
 }
 
 fn to_bytes(values: &[f32]) -> Vec<u8> {
@@ -76,22 +76,22 @@ impl Painter {
             },
         ];
 
-        let box_count = rectangles.len() as u32;
+        let rectangle_count = rectangles.len() as u32;
 
-        // the shader reads each box's position and size, then its color, then the next box
+        // the shader reads each rectangle's position and size, then its color, then the next rectangle
         let rectangles_in_bytes = rectangles_to_bytes(&rectangles);
 
-        let box_buffer = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("box buffer"),
+        let rectangle_buffer = device.create_buffer_init(&BufferInitDescriptor {
+            label: Some("rectangle buffer"),
             contents: &rectangles_in_bytes,
             usage: BufferUsages::VERTEX,
         });
 
-        let shader = device.create_shader_module(wgpu::include_wgsl!("painter/boxes.wgsl"));
+        let shader = device.create_shader_module(wgpu::include_wgsl!("shaders/rectangle.wgsl"));
 
         // the shader and its settings, built once so every frame can reuse it
-        let boxes = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some("boxes"),
+        let rectangle_pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("rectangle pipeline"),
             layout: None,
             vertex: VertexState {
                 module: &shader,
@@ -139,9 +139,9 @@ impl Painter {
             device,
             queue,
 
-            boxes,
-            box_buffer,
-            box_count,
+            rectangle_pipeline,
+            rectangle_buffer,
+            rectangle_count,
         }
     }
 
@@ -159,7 +159,7 @@ impl Painter {
 
         let canvas_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("canvas bind group"),
-            layout: &self.boxes.get_bind_group_layout(0),
+            layout: &self.rectangle_pipeline.get_bind_group_layout(0),
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
                 resource: canvas_buffer.as_entire_binding(),
@@ -183,12 +183,12 @@ impl Painter {
             ..Default::default()
         });
 
-        pass.set_pipeline(&self.boxes);
-        pass.set_vertex_buffer(0, self.box_buffer.slice(..));
+        pass.set_pipeline(&self.rectangle_pipeline);
+        pass.set_vertex_buffer(0, self.rectangle_buffer.slice(..));
         pass.set_bind_group(0, &canvas_bind_group, &[]);
 
-        // 6 corners make one box
-        pass.draw(0..6, 0..self.box_count);
+        // 6 corners make one rectangle
+        pass.draw(0..6, 0..self.rectangle_count);
 
         // the pass has to end before the encoder can be finished
         drop(pass);
