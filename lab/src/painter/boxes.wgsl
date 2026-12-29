@@ -5,6 +5,7 @@ struct PlacedCorner {
     @builtin(position) position: vec4<f32>,
     @location(0) box_color: vec4<f32>,
     @location(2) radius: f32,
+    @location(1) position_and_size: vec4<f32>,
 }
 
 @vertex
@@ -36,15 +37,15 @@ fn place(
     let placed_x = corner.x / canvas_size.x * 2.0 - 1.0;
     let placed_y = 1.0 - corner.y / canvas_size.y * 2.0;
 
-    return PlacedCorner(vec4(placed_x, placed_y, 0.0, 1.0), box_color, radius);
+    return PlacedCorner(vec4(placed_x, placed_y, 0.0, 1.0), box_color, radius, position_and_size);
 }
 
 // runs once per pixel inside the box, and says its color
 @fragment
 fn color(corner: PlacedCorner) -> @location(0) vec4<f32> {
-    let center = vec2(400.0, 570.0);
+    let center = corner.position_and_size.xy + corner.radius;
     let from_center = distance(corner.position.xy, center);
-    if corner.position.x < 400.0 && corner.position.y < 570.0 && from_center > 68.0 {
+    if corner.position.x < center.x && corner.position.y < center.y && from_center > corner.radius {
         discard;
     } else {
         return corner.box_color;
