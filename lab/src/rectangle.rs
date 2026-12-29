@@ -24,7 +24,7 @@ pub struct Rectangle {
     pub width: f32,
     pub height: f32,
     pub radii: [f32; 4], // top left, top right, bottom right, bottom left
-    pub color: [f32; 4],
+    pub color: [f32; 4], // rgba. pretty self explanatory
 }
 
 // turns every rectangle into bytes, one after another: position and size, color, radii
@@ -46,8 +46,10 @@ pub fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
 }
 
 pub fn rectangle_pipeline(device: &Device, format: TextureFormat) -> RenderPipeline {
+    // here's where the shader file location is specified
     let shader = device.create_shader_module(wgpu::include_wgsl!("shaders/rectangle.wgsl"));
 
+    // broilerplates
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("rectangle pipeline"),
         layout: None,

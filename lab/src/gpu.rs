@@ -44,7 +44,7 @@ impl Gpu {
                 y: 600.0,
                 width: 400.0,
                 height: 350.0,
-                color: [0.0, 0.0, 1.0, 1.0],
+                color: [0.0, 0.0, 1.0, 1.0], // blue
                 ..Default::default()
             },
         ];
