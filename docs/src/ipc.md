@@ -129,3 +129,5 @@ There's one IPC socket per session, so only one Amane app can listen for calls a
 For a standalone window that does not need IPC, use `App::new().without_ipc()`. It can run alongside your shell and leaves the shell's socket alone. IPC is enabled by default; `without_ipc()` disables the listener even if handlers have been registered.
 
 If `amane ipc call` says `amane is not running`, no shell is listening for IPC in this session.
+
+If the shell closes the connection without writing a reply, the command says `failed to call: the shell closed the connection`. A handler that returns an empty string writes nothing, so it gets the same message.
