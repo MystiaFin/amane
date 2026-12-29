@@ -6,7 +6,7 @@ use wgpu::{
 
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
-pub struct Painter {
+pub struct Gpu {
     device: Device,
     queue: Queue,
 
@@ -54,7 +54,7 @@ fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
     values_in_bytes
 }
 
-impl Painter {
+impl Gpu {
     // every window shares one device, so it's handed in instead of made here
     pub fn new(device: Device, queue: Queue, format: TextureFormat) -> Self {
         let rectangles = [

@@ -8,10 +8,10 @@ use wgpu::{
     SurfaceTargetUnsafe, TextureUsages,
 };
 
-use super::Painter;
+use super::Gpu;
 use super::wait::wait;
 
-// one window to paint on: it gives the painter the window's next picture, then shows it
+// one window to paint on: it gives the gpu the window's next picture, then shows it
 pub struct WindowTarget {
     device: Device,
     queue: Queue,
@@ -19,7 +19,7 @@ pub struct WindowTarget {
     surface: Surface<'static>,
     config: SurfaceConfiguration,
 
-    painter: Painter,
+    gpu: Gpu,
 }
 
 impl WindowTarget {
@@ -42,7 +42,7 @@ impl WindowTarget {
 
         let config = configure(&surface, &adapter);
 
-        let painter = Painter::new(device.clone(), queue.clone(), config.format);
+        let gpu = Gpu::new(device.clone(), queue.clone(), config.format);
 
         Self {
             device,
@@ -51,7 +51,7 @@ impl WindowTarget {
             surface,
             config,
 
-            painter,
+            gpu,
         }
     }
 
@@ -70,7 +70,7 @@ impl WindowTarget {
 
         let target = frame.texture.create_view(&Default::default());
 
-        self.painter.paint(&target);
+        self.gpu.paint(&target);
 
         self.queue.present(frame);
 

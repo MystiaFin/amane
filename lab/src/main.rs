@@ -1,4 +1,4 @@
-mod painter;
+mod gpu;
 mod wait;
 mod window_target;
 
@@ -12,10 +12,10 @@ use winit::raw_window_handle::{
 };
 use winit::window::{Window, WindowId};
 
-use painter::Painter;
+use gpu::Gpu;
 use window_target::WindowTarget;
 
-// one plain window showing what the painter draws, and nothing else of amane
+// one plain window showing what the gpu draws, and nothing else of amane
 #[derive(Default)]
 struct Lab {
     // the target draws into the window, so it has to be dropped first
@@ -65,7 +65,7 @@ impl Lab {
     }
 }
 
-// the window's libwayland display and surface, the same two pointers amane hands the painter
+// the window's libwayland display and surface, the same two pointers amane hands the gpu
 fn wayland_pointers(window: &Window) -> (*mut c_void, *mut c_void) {
     let display = window
         .display_handle()
