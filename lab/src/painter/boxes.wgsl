@@ -1,3 +1,5 @@
+@group(0) @binding(0) var<uniform> canvas_size: vec2<f32>;
+
 // runs once per corner, and says where that corner goes
 struct PlacedCorner {
     @builtin(position) position: vec4<f32>,
@@ -31,7 +33,10 @@ fn place(
 
     let corner = corners[corner_number];
 
-    return PlacedCorner(vec4(corner, 0.0, 1.0), box_color, radius);
+    let placed_x = corner.x / canvas_size.x * 2.0 - 1.0;
+    let placed_y = 1.0 - corner.y / canvas_size.y * 2.0;
+
+    return PlacedCorner(vec4(placed_x, placed_y, 0.0, 1.0), box_color, radius);
 }
 
 // runs once per pixel inside the box, and says its color

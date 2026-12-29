@@ -46,7 +46,6 @@ fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
         let color_in_bytes = to_bytes(&rectangle.color);
         let radius_in_bytes = to_bytes(&[rectangle.radius]);
 
-
         values_in_bytes.extend_from_slice(&position_and_size_in_bytes);
         values_in_bytes.extend_from_slice(&color_in_bytes);
         values_in_bytes.extend_from_slice(&radius_in_bytes);
@@ -60,18 +59,18 @@ impl Painter {
     pub fn new(device: Device, queue: Queue, format: TextureFormat) -> Self {
         let rectangles = [
             Rectangle {
-                x: -0.5,
-                y: -0.5,
-                width: 0.5,
-                height: 0.5,
+                x: 300.0,
+                y: 500.0,
+                width: 400.0,
+                height: 500.0,
                 color: [0.0, 1.0, 0.0, 1.0], // green
-                radius: 0.2,
+                radius: 60.0,
             },
             Rectangle {
-                x: 0.2,
-                y: -0.5,
-                width: 0.5,
-                height: 0.5,
+                x: 600.0,
+                y: 600.0,
+                width: 400.0,
+                height: 350.0,
                 color: [0.0, 0.0, 1.0, 1.0],
                 ..Default::default()
             },
@@ -144,6 +143,26 @@ impl Painter {
     }
 
     pub fn paint(&self, target: &TextureView) {
+        let canvas_width = target.texture().width() as f32;
+        let canvas_height = target.texture().height() as f32;
+
+        let canvas_size_in_bytes = to_bytes(&[canvas_width, canvas_height]);
+
+        let canvas_buffer = self.device.create_buffer_init(&BufferInitDescriptor {
+            label: Some("canvas buffer"),
+            contents: &canvas_size_in_bytes,
+            usage: BufferUsages::UNIFORM,
+        });
+
+        let canvas_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("canvas bind group"),
+            layout: &self.boxes.get_bind_group_layout(0),
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: canvas_buffer.as_entire_binding(),
+            }],
+        });
+
         let attachment = RenderPassColorAttachment {
             view: target,
             depth_slice: None,
@@ -163,6 +182,7 @@ impl Painter {
 
         pass.set_pipeline(&self.boxes);
         pass.set_vertex_buffer(0, self.box_buffer.slice(..));
+        pass.set_bind_group(0, &canvas_bind_group, &[]);
 
         // 6 corners make one box
         pass.draw(0..6, 0..self.box_count);
