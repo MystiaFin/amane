@@ -112,6 +112,11 @@ impl Painter {
                             offset: 16,
                             shader_location: 0,
                         },
+                        VertexAttribute {
+                            format: wgpu::VertexFormat::Float32,
+                            offset: 32,
+                            shader_location: 2,
+                        },
                     ],
                 })],
             },
