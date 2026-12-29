@@ -1,4 +1,5 @@
 mod gpu;
+mod rectangle;
 mod wait;
 mod window_target;
 
