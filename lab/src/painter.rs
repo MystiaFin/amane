@@ -13,6 +13,7 @@ pub struct Painter {
 
     boxes: RenderPipeline,
     color_buffer: Buffer,
+    corner_count: u32,
 }
 
 fn to_bytes(values: &[f32]) -> Vec<u8> {
@@ -102,6 +103,8 @@ impl Painter {
             },
         ];
 
+        let corner_count = rectangles.len() as u32 * 6;
+
         // the shader reads each corner's x and y, then its color, then the next corner
         let corner_and_color_in_bytes = rectangles_to_bytes(&rectangles);
 
@@ -158,6 +161,7 @@ impl Painter {
 
             boxes,
             color_buffer,
+            corner_count,
         }
     }
 
@@ -184,7 +188,7 @@ impl Painter {
         pass.set_vertex_buffer(0, self.color_buffer.slice(..));
 
         // 6 corners make one box
-        pass.draw(0..12, 0..1);
+        pass.draw(0..self.corner_count, 0..1);
 
         // the pass has to end before the encoder can be finished
         drop(pass);
