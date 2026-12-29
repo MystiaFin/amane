@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::env;
 use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::Shutdown;
+use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 
 /// a call to a handler the shell set up with `App::ipc`
@@ -77,4 +79,20 @@ pub fn ipc_socket() -> PathBuf {
         env::var_os("XDG_RUNTIME_DIR").expect("failed to find socket: XDG_RUNTIME_DIR is not set");
 
     PathBuf::from(runtime_directory).join("amane.sock")
+}
+
+/// sends a call to the running shell and waits for its reply
+pub fn send(call: &IpcCall) -> io::Result<String> {
+    let mut stream = UnixStream::connect(ipc_socket())?;
+
+    call.write(&mut stream)?;
+
+    // closing our sending side is how the shell knows the call is complete
+    stream.shutdown(Shutdown::Write)?;
+
+    let mut reply = String::new();
+
+    stream.read_to_string(&mut reply)?;
+
+    Ok(reply)
 }
