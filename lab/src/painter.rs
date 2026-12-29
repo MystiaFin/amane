@@ -33,7 +33,7 @@ struct Rectangle {
     y: f32,
     width: f32,
     height: f32,
-    radius: f32,
+    radii: [f32; 4], // top left, top right, bottom right, bottom left
     color: [f32; 4],
 }
 
@@ -44,11 +44,11 @@ fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
         let position_and_size_in_bytes =
             to_bytes(&[rectangle.x, rectangle.y, rectangle.width, rectangle.height]);
         let color_in_bytes = to_bytes(&rectangle.color);
-        let radius_in_bytes = to_bytes(&[rectangle.radius]);
+        let radii_in_bytes = to_bytes(&rectangle.radii);
 
         values_in_bytes.extend_from_slice(&position_and_size_in_bytes);
         values_in_bytes.extend_from_slice(&color_in_bytes);
-        values_in_bytes.extend_from_slice(&radius_in_bytes);
+        values_in_bytes.extend_from_slice(&radii_in_bytes);
     }
 
     values_in_bytes
@@ -64,7 +64,7 @@ impl Painter {
                 width: 400.0,
                 height: 500.0,
                 color: [0.0, 1.0, 0.0, 1.0], // green
-                radius: 60.0,
+                radii: [60.0, 60.0, 0.0, 0.0],
             },
             Rectangle {
                 x: 600.0,
@@ -112,7 +112,7 @@ impl Painter {
                             shader_location: 0,
                         },
                         VertexAttribute {
-                            format: wgpu::VertexFormat::Float32,
+                            format: wgpu::VertexFormat::Float32x4,
                             offset: 32,
                             shader_location: 2,
                         },

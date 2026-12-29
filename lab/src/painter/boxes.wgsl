@@ -4,7 +4,7 @@
 struct PlacedCorner {
     @builtin(position) position: vec4<f32>,
     @location(0) box_color: vec4<f32>,
-    @location(2) radius: f32,
+    @location(2) radii: vec4<f32>,
     @location(1) position_and_size: vec4<f32>,
 }
 
@@ -12,7 +12,7 @@ struct PlacedCorner {
 fn place(
     @location(0) box_color: vec4<f32>,
     @location(1) position_and_size: vec4<f32>,
-    @location(2) radius: f32,
+    @location(2) radii: vec4<f32>,
     @builtin(vertex_index) corner_number: u32,
 ) -> PlacedCorner {
     let x = position_and_size.x;
@@ -37,7 +37,7 @@ fn place(
     let placed_x = corner.x / canvas_size.x * 2.0 - 1.0;
     let placed_y = 1.0 - corner.y / canvas_size.y * 2.0;
 
-    return PlacedCorner(vec4(placed_x, placed_y, 0.0, 1.0), box_color, radius, position_and_size);
+    return PlacedCorner(vec4(placed_x, placed_y, 0.0, 1.0), box_color, radii, position_and_size);
 }
 
 // runs once per pixel inside the box, and says its color
@@ -45,10 +45,12 @@ fn place(
 fn color(corner: PlacedCorner) -> @location(0) vec4<f32> {
     let middle = corner.position_and_size.xy + corner.position_and_size.zw * 0.5;
     let from_middle = abs(corner.position.xy - middle);
+    let side = select(corner.radii.xw, corner.radii.yz, corner.position.x > middle.x);
+    let radius = select(side.x, side.y, corner.position.y > middle.y);
 
-    let center = corner.position_and_size.zw * 0.5 - corner.radius;
+    let center = corner.position_and_size.zw * 0.5 - radius;
     let from_center = distance(from_middle, center);
-    let opacity = clamp(corner.radius - from_center + 0.5, 0.0, 1.0);
+    let opacity = clamp(radius - from_center + 0.5, 0.0, 1.0);
 
     if from_middle.x > center.x && from_middle.y > center.y {
         return corner.box_color * opacity;
