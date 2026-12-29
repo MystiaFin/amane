@@ -90,7 +90,7 @@ fn say(arguments: &[String]) -> String {
 amane ipc call say hello world
 ```
 
-The handler gets `["hello", "world"]`. Arguments can't contain newlines.
+The handler gets `["hello", "world"]`. Names and arguments can't contain newlines or carriage returns.
 
 Calling a name that has no handler answers `no handler named <name>`.
 

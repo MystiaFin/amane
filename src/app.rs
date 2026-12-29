@@ -99,11 +99,29 @@ impl App {
         let arguments: Vec<String> = env::args().skip(1).collect();
 
         // started from a keybind, so pass the call on instead of opening a second shell
-        if arguments.starts_with(&["ipc".into(), "call".into()]) && arguments.len() > 2 {
-            let call = IpcCall::new(&arguments[2], &arguments[3..]);
+        if arguments.starts_with(&["ipc".into(), "call".into()]) {
+            let Some(name) = arguments.get(2) else {
+                eprintln!("usage: amane ipc call <name> [arguments...]");
 
-            let Ok(reply) = ipc::send(&call) else {
-                eprintln!("failed to call: the shell is not running");
+                process::exit(1);
+            };
+
+            let call = IpcCall::new(name, &arguments[3..]);
+
+            if let Err(error) = call.validate() {
+                eprintln!("failed to call: {error}");
+
+                process::exit(1);
+            }
+
+            let Ok(stream) = ipc::connect() else {
+                eprintln!("failed to call: amane is not running");
+
+                process::exit(1);
+            };
+
+            let Ok(reply) = ipc::send(stream, &call) else {
+                eprintln!("failed to call: the shell closed the connection");
 
                 process::exit(1);
             };
@@ -111,7 +129,7 @@ impl App {
             println!("{}", reply.trim_end());
 
             return;
-        };
+        }
         let no_windows = self.windows.is_empty() && self.normal_windows.is_empty();
 
         if no_windows && self.per_monitor.is_empty() && self.lock.is_none() {

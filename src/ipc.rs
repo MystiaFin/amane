@@ -28,8 +28,36 @@ impl IpcCall {
         }
     }
 
+    /// checks that the name and arguments fit the socket's one-value-per-line format
+    pub fn validate(&self) -> io::Result<()> {
+        /*
+         * a newline would split the name or one argument into two on the shell's side,
+         * and the shell's line reader drops a carriage return right before a newline
+         */
+        let has_line_break = self.name.contains('\n')
+            || self.name.contains('\r')
+            || self
+                .arguments
+                .iter()
+                .any(|argument| argument.contains('\n') || argument.contains('\r'));
+
+        if has_line_break {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "names and arguments can't contain newlines or carriage returns",
+            ));
+        }
+
+        Ok(())
+    }
+
     /// sends the call: the name goes on the first line, then each argument on its own line
+    ///
+    /// returns an error without writing anything if the name or an argument contains a newline
+    /// or a carriage return
     pub fn write(&self, writer: &mut impl Write) -> io::Result<()> {
+        self.validate()?;
+
         writeln!(writer, "{}", self.name)?;
 
         for argument in &self.arguments {
@@ -81,10 +109,13 @@ pub fn ipc_socket() -> PathBuf {
     PathBuf::from(runtime_directory).join("amane.sock")
 }
 
-/// sends a call to the running shell and waits for its reply
-pub fn send(call: &IpcCall) -> io::Result<String> {
-    let mut stream = UnixStream::connect(ipc_socket())?;
+/// connects to the socket of the running shell
+pub fn connect() -> io::Result<UnixStream> {
+    UnixStream::connect(ipc_socket())
+}
 
+/// sends a call over a connected socket and waits for the shell's reply
+pub fn send(mut stream: UnixStream, call: &IpcCall) -> io::Result<String> {
     call.write(&mut stream)?;
 
     // closing our sending side is how the shell knows the call is complete
@@ -95,4 +126,67 @@ pub fn send(call: &IpcCall) -> io::Result<String> {
     stream.read_to_string(&mut reply)?;
 
     Ok(reply)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_newlines_in_names_and_arguments() {
+        let bad_name = IpcCall::new("say\nmore", &[]);
+        assert_eq!(
+            bad_name.validate().expect_err("accepted newline").kind(),
+            io::ErrorKind::InvalidInput
+        );
+
+        let bad_argument = IpcCall::new("say", &[String::from("line one\nline two")]);
+        assert_eq!(
+            bad_argument
+                .validate()
+                .expect_err("accepted newline")
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+
+        let mut written = Vec::new();
+        assert!(bad_argument.write(&mut written).is_err());
+        assert!(written.is_empty());
+    }
+
+    #[test]
+    fn rejects_carriage_returns_in_names_and_arguments() {
+        let bad_name = IpcCall::new("say\r", &[]);
+        assert_eq!(
+            bad_name
+                .validate()
+                .expect_err("accepted carriage return")
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+
+        let bad_argument = IpcCall::new("say", &[String::from("hello\r")]);
+        assert_eq!(
+            bad_argument
+                .validate()
+                .expect_err("accepted carriage return")
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+
+        let mut written = Vec::new();
+        assert!(bad_argument.write(&mut written).is_err());
+        assert!(written.is_empty());
+    }
+
+    #[test]
+    fn writes_one_value_per_line() {
+        let call = IpcCall::new("say", &[String::from("hello"), String::from("world")]);
+        let mut written = Vec::new();
+
+        call.write(&mut written).expect("failed to write call");
+
+        let text = String::from_utf8(written).expect("wrote invalid text");
+        assert_eq!(text, "say\nhello\nworld\n");
+    }
 }
