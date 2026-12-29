@@ -34,12 +34,11 @@ impl IpcCall {
          * a newline would split the name or one argument into two on the shell's side,
          * and the shell's line reader drops a carriage return right before a newline
          */
-        let has_line_break = self.name.contains('\n')
-            || self.name.contains('\r')
+        let has_line_break = self.name.contains(['\n', '\r'])
             || self
                 .arguments
                 .iter()
-                .any(|argument| argument.contains('\n') || argument.contains('\r'));
+                .any(|argument| argument.contains(['\n', '\r']));
 
         if has_line_break {
             return Err(io::Error::new(
@@ -115,6 +114,9 @@ pub fn connect() -> io::Result<UnixStream> {
 }
 
 /// sends a call over a connected socket and waits for the shell's reply
+///
+/// zero bytes back is reported as an error: the shell closed the connection, or a handler
+/// returned an empty string, and the socket has no way to tell the two apart
 pub fn send(mut stream: UnixStream, call: &IpcCall) -> io::Result<String> {
     call.write(&mut stream)?;
 
@@ -125,11 +127,17 @@ pub fn send(mut stream: UnixStream, call: &IpcCall) -> io::Result<String> {
 
     stream.read_to_string(&mut reply)?;
 
+    if reply.is_empty() {
+        return Err(io::ErrorKind::UnexpectedEof.into());
+    }
+
     Ok(reply)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::thread;
+
     use super::*;
 
     #[test]
@@ -177,6 +185,42 @@ mod tests {
         let mut written = Vec::new();
         assert!(bad_argument.write(&mut written).is_err());
         assert!(written.is_empty());
+    }
+
+    // a fake shell that reads one call, writes `reply`, then closes the socket
+    fn start_shell(reply: &'static [u8]) -> (UnixStream, thread::JoinHandle<()>) {
+        let (client, server) = UnixStream::pair().expect("failed to make socket pair");
+
+        let shell = thread::spawn(move || {
+            IpcCall::read(&server).expect("failed to read call");
+            (&server).write_all(reply).expect("failed to write reply");
+        });
+
+        (client, shell)
+    }
+
+    #[test]
+    fn empty_reply_is_an_error() {
+        let (client, shell) = start_shell(b"");
+        let call = IpcCall::new("say", &[]);
+
+        let error = send(client, &call).expect_err("accepted an empty reply");
+
+        shell.join().expect("shell side panicked");
+
+        assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
+    }
+
+    #[test]
+    fn returns_the_reply() {
+        let (client, shell) = start_shell(b"showing: hello");
+        let call = IpcCall::new("say", &[String::from("hello")]);
+
+        let reply = send(client, &call).expect("failed to call");
+
+        shell.join().expect("shell side panicked");
+
+        assert_eq!(reply, "showing: hello");
     }
 
     #[test]
