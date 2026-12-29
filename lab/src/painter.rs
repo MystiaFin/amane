@@ -33,6 +33,7 @@ struct Rectangle {
     y: f32,
     width: f32,
     height: f32,
+    color: [f32; 4],
 }
 
 /// the 6 corners of a box, as 2 triangles. `x` and `y` are its bottom left corner
@@ -60,13 +61,11 @@ fn box_corners(x: f32, y: f32, width: f32, height: f32) -> Vec<[f32; 2]> {
 fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
     let mut values_in_bytes: Vec<u8> = Vec::new();
 
-    let color: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
-
-    let color_in_bytes = to_bytes(&color);
-
     for rectangle in rectangles {
         let corners: Vec<[f32; 2]> =
             box_corners(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
+
+        let color_in_bytes = to_bytes(&rectangle.color);
 
         for corner in corners {
             let corner_in_bytes = to_bytes(&corner);
@@ -88,18 +87,14 @@ impl Painter {
                 y: -0.5,
                 width: 0.5,
                 height: 0.5,
+                color: [0.0, 1.0, 0.0, 1.0],
             },
             Rectangle {
                 x: 0.2,
                 y: -0.5,
                 width: 0.5,
                 height: 0.5,
-            },
-            Rectangle {
-                x: 0.5,
-                y: -0.5,
-                width: 0.5,
-                height: 0.5,
+                color: [0.0, 0.0, 1.0, 1.0],
             },
         ];
 
