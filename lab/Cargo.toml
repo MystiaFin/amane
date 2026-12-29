@@ -7,6 +7,7 @@ publish = false
 
 # a plain window for trying the new painter on its own, without the rest of amane
 [dependencies]
+env_logger = "0.11.13"
 wgpu = "30.0"
 # only opens the window, the painter never sees it
 winit = "0.30.13"

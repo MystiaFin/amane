@@ -27,31 +27,83 @@ fn to_bytes(values: &[f32]) -> Vec<u8> {
     values_in_bytes
 }
 
-impl Painter {
-    // every window shares one device, so it's handed in instead of made here
-    pub fn new(device: Device, queue: Queue, format: TextureFormat) -> Self {
-        let corners: [[f32; 2]; 6] = [
-            [-0.5, -0.5],
-            [0.5, -0.5],
-            [-0.5, 0.5],
-            [-0.5, 0.5],
-            [0.5, -0.5],
-            [0.5, 0.5],
-        ];
+struct Rectangle {
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+}
 
-        let color: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
+/// the 6 corners of a box, as 2 triangles. `x` and `y` are its bottom left corner
+fn box_corners(x: f32, y: f32, width: f32, height: f32) -> Vec<[f32; 2]> {
+    let first_triangle: [[f32; 2]; 3] = [
+        [x, y],          // bottom left
+        [x + width, y],  // bottom right
+        [x, y + height], // top left
+    ];
 
-        let color_in_bytes = to_bytes(&color);
+    let second_triangle: [[f32; 2]; 3] = [
+        [x, y + height],         // top left
+        [x + width, y],          // bottom right
+        [x + width, y + height], // top right
+    ];
 
-        // the shader reads each corner's x and y, then its color, then the next corner
-        let mut corner_and_color_in_bytes: Vec<u8> = Vec::new();
+    let mut corners: Vec<[f32; 2]> = Vec::new();
+
+    corners.extend_from_slice(&first_triangle);
+    corners.extend_from_slice(&second_triangle);
+
+    corners
+}
+
+fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
+    let mut values_in_bytes: Vec<u8> = Vec::new();
+
+    let color: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
+
+    let color_in_bytes = to_bytes(&color);
+
+    for rectangle in rectangles {
+        let corners: Vec<[f32; 2]> =
+            box_corners(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
 
         for corner in corners {
             let corner_in_bytes = to_bytes(&corner);
 
-            corner_and_color_in_bytes.extend_from_slice(&corner_in_bytes);
-            corner_and_color_in_bytes.extend_from_slice(&color_in_bytes);
+            values_in_bytes.extend_from_slice(&corner_in_bytes);
+            values_in_bytes.extend_from_slice(&color_in_bytes);
         }
+    }
+
+    values_in_bytes
+}
+
+impl Painter {
+    // every window shares one device, so it's handed in instead of made here
+    pub fn new(device: Device, queue: Queue, format: TextureFormat) -> Self {
+        let rectangles = [
+            Rectangle {
+                x: -0.5,
+                y: -0.5,
+                width: 0.5,
+                height: 0.5,
+            },
+            Rectangle {
+                x: 0.2,
+                y: -0.5,
+                width: 0.5,
+                height: 0.5,
+            },
+            Rectangle {
+                x: 0.5,
+                y: -0.5,
+                width: 0.5,
+                height: 0.5,
+            },
+        ];
+
+        // the shader reads each corner's x and y, then its color, then the next corner
+        let corner_and_color_in_bytes = rectangles_to_bytes(&rectangles);
 
         let color_buffer = device.create_buffer_init(&BufferInitDescriptor {
             label: Some("colors"),
@@ -132,7 +184,7 @@ impl Painter {
         pass.set_vertex_buffer(0, self.color_buffer.slice(..));
 
         // 6 corners make one box
-        pass.draw(0..6, 0..1);
+        pass.draw(0..12, 0..1);
 
         // the pass has to end before the encoder can be finished
         drop(pass);

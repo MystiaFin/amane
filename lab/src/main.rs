@@ -87,6 +87,7 @@ fn wayland_pointers(window: &Window) -> (*mut c_void, *mut c_void) {
 }
 
 fn main() {
+    env_logger::init();
     let event_loop = EventLoop::new().expect("failed to start the event loop");
 
     let mut lab = Lab::default();
