@@ -96,12 +96,16 @@ impl App {
 
     /// opens the windows and runs until the shell is stopped, so call it last
     pub fn run(self) {
-        let arguments: Vec<String> = env::args().skip(1).collect();
+        let mut args = env::args();
+
+        // the user's shell binary can have any name, so take it from the arguments
+        let binary = args.next().unwrap_or_default();
+        let arguments: Vec<String> = args.collect();
 
         // started from a keybind, so pass the call on instead of opening a second shell
         if arguments.starts_with(&["ipc".into(), "call".into()]) {
             let Some(name) = arguments.get(2) else {
-                eprintln!("usage: amane ipc call <name> [arguments...]");
+                eprintln!("usage: {binary} ipc call <name> [arguments...]");
 
                 process::exit(1);
             };
@@ -115,7 +119,7 @@ impl App {
             }
 
             let Ok(stream) = ipc::connect() else {
-                eprintln!("failed to call: amane is not running");
+                eprintln!("failed to call: {binary} is not running");
 
                 process::exit(1);
             };
