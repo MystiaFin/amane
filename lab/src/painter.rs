@@ -123,7 +123,10 @@ impl Painter {
                 module: &shader,
                 entry_point: Some("color"),
                 compilation_options: Default::default(),
-                targets: &[Some(ColorTargetState::from(format))],
+                targets: &[Some(ColorTargetState {
+                    blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                    ..ColorTargetState::from(format)
+                })],
             }),
             primitive: Default::default(),
             depth_stencil: None,

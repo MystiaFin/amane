@@ -46,7 +46,7 @@ fn color(corner: PlacedCorner) -> @location(0) vec4<f32> {
     let center = corner.position_and_size.xy + corner.radius;
     let from_center = distance(corner.position.xy, center);
     if corner.position.x < center.x && corner.position.y < center.y && from_center > corner.radius {
-        discard;
+        return corner.box_color * 0.5;
     } else {
         return corner.box_color;
     }
