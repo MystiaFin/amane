@@ -57,7 +57,6 @@ impl WindowTarget {
 
     // false when the frame was skipped, so nothing reached the window
     pub fn draw(&mut self, width: u32, height: u32) -> bool {
-        // the window changed size, so the surface has to change with it
         if self.config.width != width || self.config.height != height {
             self.config.width = width;
             self.config.height = height;
@@ -73,7 +72,6 @@ impl WindowTarget {
 
         self.painter.paint(&target);
 
-        // shows the picture on the window
         self.queue.present(frame);
 
         true

@@ -6,14 +6,13 @@ use wgpu::{
 
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
-// draws a window's commands with wgpu
 pub struct Painter {
     device: Device,
     queue: Queue,
 
     boxes: RenderPipeline,
-    color_buffer: Buffer,
-    corner_count: u32,
+    box_buffer: Buffer,
+    box_count: u32,
 }
 
 fn to_bytes(values: &[f32]) -> Vec<u8> {
@@ -36,43 +35,16 @@ struct Rectangle {
     color: [f32; 4],
 }
 
-/// the 6 corners of a box, as 2 triangles. `x` and `y` are its bottom left corner
-fn box_corners(x: f32, y: f32, width: f32, height: f32) -> Vec<[f32; 2]> {
-    let first_triangle: [[f32; 2]; 3] = [
-        [x, y],          // bottom left
-        [x + width, y],  // bottom right
-        [x, y + height], // top left
-    ];
-
-    let second_triangle: [[f32; 2]; 3] = [
-        [x, y + height],         // top left
-        [x + width, y],          // bottom right
-        [x + width, y + height], // top right
-    ];
-
-    let mut corners: Vec<[f32; 2]> = Vec::new();
-
-    corners.extend_from_slice(&first_triangle);
-    corners.extend_from_slice(&second_triangle);
-
-    corners
-}
-
 fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
     let mut values_in_bytes: Vec<u8> = Vec::new();
 
     for rectangle in rectangles {
-        let corners: Vec<[f32; 2]> =
-            box_corners(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
-
+        let position_and_size_in_bytes =
+            to_bytes(&[rectangle.x, rectangle.y, rectangle.width, rectangle.height]);
         let color_in_bytes = to_bytes(&rectangle.color);
 
-        for corner in corners {
-            let corner_in_bytes = to_bytes(&corner);
-
-            values_in_bytes.extend_from_slice(&corner_in_bytes);
-            values_in_bytes.extend_from_slice(&color_in_bytes);
-        }
+        values_in_bytes.extend_from_slice(&position_and_size_in_bytes);
+        values_in_bytes.extend_from_slice(&color_in_bytes);
     }
 
     values_in_bytes
@@ -98,14 +70,14 @@ impl Painter {
             },
         ];
 
-        let corner_count = rectangles.len() as u32 * 6;
+        let box_count = rectangles.len() as u32;
 
-        // the shader reads each corner's x and y, then its color, then the next corner
-        let corner_and_color_in_bytes = rectangles_to_bytes(&rectangles);
+        // the shader reads each box's position and size, then its color, then the next box
+        let rectangles_in_bytes = rectangles_to_bytes(&rectangles);
 
-        let color_buffer = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("colors"),
-            contents: &corner_and_color_in_bytes,
+        let box_buffer = device.create_buffer_init(&BufferInitDescriptor {
+            label: Some("box buffer"),
+            contents: &rectangles_in_bytes,
             usage: BufferUsages::VERTEX,
         });
 
@@ -120,18 +92,17 @@ impl Painter {
                 entry_point: Some("place"),
                 compilation_options: Default::default(),
                 buffers: &[Some(VertexBufferLayout {
-                    array_stride: (24),
-                    step_mode: (wgpu::VertexStepMode::Vertex),
-                    // vertex coords
+                    array_stride: (8 * 4),
+                    step_mode: (wgpu::VertexStepMode::Instance),
                     attributes: &[
                         VertexAttribute {
-                            format: wgpu::VertexFormat::Float32x2,
+                            format: wgpu::VertexFormat::Float32x4,
                             offset: 0,
                             shader_location: 1,
                         },
                         VertexAttribute {
                             format: wgpu::VertexFormat::Float32x4,
-                            offset: 8,
+                            offset: 16,
                             shader_location: 0,
                         },
                     ],
@@ -155,12 +126,11 @@ impl Painter {
             queue,
 
             boxes,
-            color_buffer,
-            corner_count,
+            box_buffer,
+            box_count,
         }
     }
 
-    // the target is the window's next picture
     pub fn paint(&self, target: &TextureView) {
         let attachment = RenderPassColorAttachment {
             view: target,
@@ -180,10 +150,10 @@ impl Painter {
         });
 
         pass.set_pipeline(&self.boxes);
-        pass.set_vertex_buffer(0, self.color_buffer.slice(..));
+        pass.set_vertex_buffer(0, self.box_buffer.slice(..));
 
         // 6 corners make one box
-        pass.draw(0..self.corner_count, 0..1);
+        pass.draw(0..6, 0..self.box_count);
 
         // the pass has to end before the encoder can be finished
         drop(pass);

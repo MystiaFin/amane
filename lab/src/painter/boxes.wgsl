@@ -5,8 +5,29 @@ struct PlacedCorner {
 }
 
 @vertex
-fn place(@location(0) box_color: vec4<f32>, @location(1) box_corner: vec2<f32>) -> PlacedCorner {
-    let corner = box_corner;
+fn place(
+    @location(0) box_color: vec4<f32>,
+    @location(1) position_and_size: vec4<f32>,
+    @builtin(vertex_index) corner_number: u32,
+) -> PlacedCorner {
+    let x = position_and_size.x;
+    let y = position_and_size.y;
+    let width = position_and_size.z;
+    let height = position_and_size.w;
+
+    var corners = array<vec2<f32>, 6>(
+        // first triangle
+        vec2(x, y),                  // bottom left
+        vec2(x + width, y),          // bottom right
+        vec2(x, y + height),         // top left
+
+        // second triangle
+        vec2(x, y + height),         // top left
+        vec2(x + width, y),          // bottom right
+        vec2(x + width, y + height), // top right
+    );
+
+    let corner = corners[corner_number];
 
     return PlacedCorner(vec4(corner, 0.0, 1.0), box_color);
 }
