@@ -4,7 +4,7 @@ mod lines;
 use swash::FontRef;
 
 use crate::graphics::{Area, Renderer, font};
-use crate::{Color, Size, Weight};
+use crate::{Align, Color, Size, Weight};
 
 use super::Widget;
 
@@ -18,6 +18,7 @@ pub struct Text {
     font: Option<String>,
     weight: Weight,
     rules: Rules,
+    align: Align,
 
     // sized by the letters' own shapes instead of their advance, so an icon centers exactly
     tight: bool,
@@ -33,6 +34,7 @@ impl Text {
             font: None,
             weight: Weight::Regular,
             rules: Rules::default(),
+            align: Align::Start,
             tight: false,
         }
     }
@@ -86,6 +88,15 @@ impl Text {
     /// the most lines `wrap` may use
     pub fn max_lines(mut self, count: usize) -> Self {
         self.rules.max_lines = Some(count);
+
+        self
+    }
+
+    /// where each line sits inside the text's width, `Start` by default
+    ///
+    /// with `wrap`, the shorter lines move to the middle or the end
+    pub fn align(mut self, align: impl Into<Align>) -> Self {
+        self.align = align.into();
 
         self
     }
@@ -172,7 +183,14 @@ impl Widget for Text {
         let mut top = area.y;
 
         for line in arranged {
-            let line_area = Area::new(area.x, top, area.width, line_height);
+            let x = match self.align {
+                Align::Start => area.x,
+                align => {
+                    area.x + align.offset(area.width - cached::measure(&line, font, self.size))
+                }
+            };
+
+            let line_area = Area::new(x, top, area.width, line_height);
 
             renderer.text(&line, font, self.size, self.color, line_area);
 
