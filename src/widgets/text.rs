@@ -183,12 +183,8 @@ impl Widget for Text {
         let mut top = area.y;
 
         for line in arranged {
-            let x = match self.align {
-                Align::Start => area.x,
-                align => {
-                    area.x + align.offset(area.width - cached::measure(&line, font, self.size))
-                }
-            };
+            let free = area.width - cached::measure(&line, font, self.size);
+            let x = area.x + self.align.offset(free);
 
             let line_area = Area::new(x, top, area.width, line_height);
 
