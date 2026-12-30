@@ -76,7 +76,9 @@ Height works like this:
 |---|---|
 | neither | one line |
 | `wrap` with `max_lines(n)` | `n` lines |
-| `wrap` alone | `Parent`, because the number of lines depends on the width, which isn't known until layout is done |
+| `wrap` alone | as many lines as it needs at the width it is given |
+
+Layout gives wrapped text its width first and then asks for its height. So `Row::align`, `Column::align` and `Rectangle::align_child` center it like any other widget.
 
 When you need the height of wrapped text yourself, for example to size a notification card around it, ask for it with a width:
 

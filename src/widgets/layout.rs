@@ -34,7 +34,7 @@ impl Layout {
     pub fn new(direction: Direction, children: Vec<Box<dyn Widget>>) -> Self {
         // children never change after this, so their size can be worked out once
         let measured_width = measure::width(direction, &children, 0.0);
-        let measured_height = measure::height(direction, &children, 0.0);
+        let measured_height = measure::height(direction, &children, 0.0, None);
 
         Self {
             direction,
@@ -54,23 +54,7 @@ impl Layout {
         self.gap = gap;
 
         self.measured_width = measure::width(self.direction, &self.children, gap);
-        self.measured_height = measure::height(self.direction, &self.children, gap);
-    }
-
-    // the size of a child along the direction the layout grows in
-    fn along(&self, child: &dyn Widget) -> Size {
-        match self.direction {
-            Direction::Row => child.width(),
-            Direction::Column => child.height(),
-        }
-    }
-
-    // the size of a child across the direction the layout grows in
-    fn across(&self, child: &dyn Widget) -> Size {
-        match self.direction {
-            Direction::Row => child.height(),
-            Direction::Column => child.width(),
-        }
+        self.measured_height = measure::height(self.direction, &self.children, gap, None);
     }
 
     // the area's length along the direction, then its length across it
@@ -82,12 +66,12 @@ impl Layout {
     }
 
     // the space each Parent-sized child gets: what the fixed children leave, split evenly
-    fn share(&self, area: Area) -> f32 {
-        let mut used = measure::gaps(&self.children, self.gap);
+    fn share(sizes: impl Iterator<Item = Size>, gap: f32, available: f32) -> f32 {
+        let mut used = gap;
         let mut filling = 0;
 
-        for child in &self.children {
-            match self.along(child.as_ref()) {
+        for size in sizes {
+            match size {
                 Size::Fixed(pixels) => used += pixels,
                 Size::Parent => filling += 1,
             }
@@ -97,27 +81,67 @@ impl Layout {
             return 0.0;
         }
 
-        let (available, _) = self.span(area);
-
         f32::max(available - used, 0.0) / filling as f32
+    }
+
+    // the same across the layout: each Parent-sized child's width
+    fn share_width(&self, available: f32) -> f32 {
+        let gaps = measure::gaps(&self.children, self.gap);
+
+        Self::share(
+            self.children.iter().map(|child| child.width()),
+            gaps,
+            available,
+        )
     }
 
     // where each child goes, one after another along the direction
     fn place(&self, area: Area) -> Vec<Area> {
-        let share = self.share(area);
         let (available, room) = self.span(area);
+        let gaps = measure::gaps(&self.children, self.gap);
 
-        let mut sizes = Vec::new();
-        let mut used = measure::gaps(&self.children, self.gap);
+        // each child's length along the direction, then its thickness across it
+        let sizes = match self.direction {
+            Direction::Row => {
+                // widths come first, since a child's height may depend on the width it gets
+                let share = self.share_width(available);
 
-        for child in &self.children {
-            let length = self.along(child.as_ref()).resolve(share);
-            let thickness = self.across(child.as_ref()).resolve(room);
+                self.children
+                    .iter()
+                    .map(|child| {
+                        let length = child.width().resolve(share);
+                        let thickness = child.height_for(length).resolve(room);
 
-            used += length;
+                        (length, thickness)
+                    })
+                    .collect::<Vec<_>>()
+            }
+            Direction::Column => {
+                // widths are known here, so ask each child for its height at that width first
+                let widths = self
+                    .children
+                    .iter()
+                    .map(|child| child.width().resolve(room))
+                    .collect::<Vec<_>>();
 
-            sizes.push((length, thickness));
-        }
+                let heights = self
+                    .children
+                    .iter()
+                    .zip(&widths)
+                    .map(|(child, width)| child.height_for(*width))
+                    .collect::<Vec<_>>();
+
+                let share = Self::share(heights.iter().copied(), gaps, available);
+
+                heights
+                    .into_iter()
+                    .zip(widths)
+                    .map(|(height, width)| (height.resolve(share), width))
+                    .collect()
+            }
+        };
+
+        let used = gaps + sizes.iter().map(|(length, _)| length).sum::<f32>();
 
         /*
          * Parent-sized children already took the free space, so this is 0 when there are any;
@@ -156,6 +180,19 @@ impl Widget for Layout {
 
     fn height(&self) -> Size {
         self.height.unwrap_or(self.measured_height)
+    }
+
+    fn height_for(&self, width: f32) -> Size {
+        if let Some(height) = self.height {
+            return height;
+        }
+
+        let width = match self.direction {
+            Direction::Row => self.share_width(width),
+            Direction::Column => width,
+        };
+
+        measure::height(self.direction, &self.children, self.gap, Some(width))
     }
 
     fn draw(&self, renderer: &mut Renderer, area: Area) {

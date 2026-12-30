@@ -130,8 +130,8 @@ impl Widget for Text {
 
     fn height(&self) -> Size {
         /*
-         * the width is only known when drawing,
-         * so wrapped text without a line limit cannot know its height yet
+         * no width is known here, so wrapped text without a line limit
+         * cannot know its height; layout asks `height_for` instead
          */
         let count = match (self.rules.wrap, self.rules.max_lines) {
             (false, _) => 1,
@@ -140,6 +140,15 @@ impl Widget for Text {
         };
 
         Size::Fixed(lines::stack_height(self.face(), self.size, count))
+    }
+
+    fn height_for(&self, width: f32) -> Size {
+        // wrapped text without a line limit gets its height from the width it is given
+        if self.rules.wrap && self.rules.max_lines.is_none() {
+            return Size::Fixed(self.height_in(width));
+        }
+
+        self.height()
     }
 
     fn draw(&self, renderer: &mut Renderer, area: Area) {

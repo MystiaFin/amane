@@ -91,7 +91,7 @@ pub fn build(
 // the root at its own size, from the window's top left corner
 fn root_area(root: &dyn Widget, width: f32, height: f32) -> Area {
     let root_width = root.width().resolve(width);
-    let root_height = root.height().resolve(height);
+    let root_height = root.height_for(root_width).resolve(height);
 
     Area::new(0.0, 0.0, root_width, root_height)
 }
@@ -100,7 +100,7 @@ fn root_area(root: &dyn Widget, width: f32, height: f32) -> Area {
 mod tests {
     use super::*;
     use crate::input::Pointer;
-    use crate::{Center, Column, End, Justify, Parent, Rectangle, Row, Stack, children};
+    use crate::{Center, Column, End, Justify, Parent, Rectangle, Row, Stack, Text, children};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -213,6 +213,16 @@ mod tests {
 
         assert_eq!(placed[1].x, 45.0);
         assert_eq!(placed[2].x, 90.0);
+
+        // a Parent-sized child already fills the column, so justify leaves it at the start
+        let filling = Column::new(children![Rectangle::new().width(10.0).height(Parent)])
+            .width(10.0)
+            .height(Parent)
+            .justify(Center);
+
+        let placed = areas(&filling, 10, 100);
+
+        assert_eq!(placed[0], Area::new(0.0, 0.0, 10.0, 100.0));
     }
 
     #[test]
@@ -238,6 +248,65 @@ mod tests {
 
         // 80 by 40 inside the padding: centered across, at the bottom down
         assert_eq!(placed[1], Area::new(40.0, 30.0, 20.0, 20.0));
+    }
+
+    // a widget that only knows its height once it is given a width, like wrapped text
+    struct Fitted;
+
+    impl Widget for Fitted {
+        fn width(&self) -> crate::Size {
+            Parent
+        }
+
+        fn height(&self) -> crate::Size {
+            Parent
+        }
+
+        fn height_for(&self, _: f32) -> crate::Size {
+            crate::Size::Fixed(30.0)
+        }
+
+        fn draw(&self, _: &mut Renderer, _: Area) {}
+
+        fn collect_targets(&self, area: Area, targets: &mut Vec<Target>) {
+            targets.push(Target::new(area, crate::input::Handlers::default()));
+        }
+    }
+
+    #[test]
+    fn row_centers_a_child_whose_height_is_known_for_the_width() {
+        let row = Row::new(children![block(20.0, 20.0), Fitted])
+            .width(300.0)
+            .align(Center);
+
+        let card = block(300.0, 100.0).align_child(Center, Center).child(row);
+
+        let placed = areas(&card, 300, 100);
+
+        // the row is 30 tall, the taller child: the card centers it at 35
+        assert_eq!(placed[1], Area::new(0.0, 40.0, 20.0, 20.0));
+        assert_eq!(placed[2], Area::new(20.0, 35.0, 280.0, 30.0));
+    }
+
+    #[test]
+    fn wrapped_text_has_a_height_once_the_width_is_known() {
+        let long = "the quick brown fox jumps over the lazy dog and keeps on running";
+        let text = Text::new(long).wrap();
+
+        assert_eq!(text.height(), Parent);
+
+        let height = text.height_in(120.0);
+
+        assert_eq!(text.height_for(120.0), crate::Size::Fixed(height));
+        assert!(text.height_in(60.0) > height);
+
+        let row = Row::new(children![block(20.0, 20.0), Text::new(long).wrap()]).width(Parent);
+
+        // the text gets the 280 pixels the block leaves
+        assert_eq!(
+            row.height_for(300.0),
+            crate::Size::Fixed(text.height_in(280.0).max(20.0))
+        );
     }
 
     // like a rectangle whose shader reads time

@@ -43,19 +43,26 @@ impl ScrollArea {
         self
     }
 
+    // the child's width and full height in the area, width first since wrapped text needs it
+    fn content(&self, area: Area) -> (f32, f32) {
+        let width = self.child.width().resolve(area.width);
+        let height = self.child.height_for(width).resolve(area.height);
+
+        (width, height)
+    }
+
     // how far the child can move up before its bottom edge meets the area's
     fn farthest(&self, area: Area) -> f32 {
-        let content = self.child.height().resolve(area.height);
+        let (_, height) = self.content(area);
 
-        f32::max(content - area.height, 0.0)
+        f32::max(height - area.height, 0.0)
     }
 
     // the child at its full size, moved up by the offset
     fn child_area(&self, area: Area) -> Area {
-        let offset = offsets::get(self.id).clamp(0.0, self.farthest(area));
-
-        let width = self.child.width().resolve(area.width);
-        let height = self.child.height().resolve(area.height);
+        let (width, height) = self.content(area);
+        let farthest = f32::max(height - area.height, 0.0);
+        let offset = offsets::get(self.id).clamp(0.0, farthest);
 
         Area::new(area.x, area.y - offset, width, height)
     }

@@ -62,6 +62,10 @@ impl Widget for Row {
         self.layout.height()
     }
 
+    fn height_for(&self, width: f32) -> Size {
+        self.layout.height_for(width)
+    }
+
     fn draw(&self, renderer: &mut Renderer, area: Area) {
         self.layout.draw(renderer, area);
     }

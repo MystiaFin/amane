@@ -34,6 +34,13 @@ pub trait Widget {
     /// how tall it wants to be
     fn height(&self) -> Size;
 
+    /// how tall it wants to be when it is given this width
+    ///
+    /// the same as `height` by default; wrapped text uses the width to work out its height
+    fn height_for(&self, _: f32) -> Size {
+        self.height()
+    }
+
     /// paints it into the area its parent gave it
     fn draw(&self, renderer: &mut Renderer, area: Area);
 
