@@ -4,7 +4,9 @@ use wgpu::{
     TextureView,
 };
 
-use super::rectangle::{Rectangle, rectangle_pipeline, rectangles_to_bytes, to_bytes};
+use super::rectangle::{
+    RECTANGLE_SIZE_IN_BYTES, Rectangle, rectangle_pipeline, rectangles_to_bytes, to_bytes,
+};
 
 fn empty_buffer(device: &Device, label: &str, size: u64, usage: BufferUsages) -> Buffer {
     device.create_buffer(&BufferDescriptor {
@@ -44,7 +46,7 @@ impl Gpu {
         let rectangle_buffer = empty_buffer(
             &device,
             "rectangle_buffer",
-            size_of::<Rectangle>() as u64,
+            RECTANGLE_SIZE_IN_BYTES,
             BufferUsages::VERTEX | BufferUsages::COPY_DST,
         );
 

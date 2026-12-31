@@ -16,6 +16,27 @@ pub fn to_bytes(values: &[f32]) -> Vec<u8> {
     values_in_bytes
 }
 
+#[derive(Default, Clone, Copy)]
+pub enum Corner {
+    #[default]
+    Round,
+    Squircle,
+    Bevel,
+    Power(f32),
+}
+
+impl Corner {
+    // the shader draws every shape with one formula, only this number changes
+    fn power(self) -> f32 {
+        match self {
+            Corner::Round => 2.0,
+            Corner::Squircle => 4.0,
+            Corner::Bevel => 1.0,
+            Corner::Power(power) => power,
+        }
+    }
+}
+
 // in pixels, from the window's top left
 #[derive(Default)]
 pub struct Rectangle {
@@ -24,10 +45,14 @@ pub struct Rectangle {
     pub width: f32,
     pub height: f32,
     pub radii: [f32; 4], // top left, top right, bottom right, bottom left
+    pub corner: Corner,
     pub color: [f32; 4], // rgba. pretty self explanatory
 }
 
-// turns every rectangle into bytes, one after another: position and size, color, radii
+// 13 numbers: position and size, color, radii, corner power
+pub const RECTANGLE_SIZE_IN_BYTES: u64 = size_of::<[f32; 13]>() as u64;
+
+// turns every rectangle into bytes, one after another, in the order above
 pub fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
     let mut values_in_bytes: Vec<u8> = Vec::new();
 
@@ -36,10 +61,12 @@ pub fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
             to_bytes(&[rectangle.x, rectangle.y, rectangle.width, rectangle.height]);
         let color_in_bytes = to_bytes(&rectangle.color);
         let radii_in_bytes = to_bytes(&rectangle.radii);
+        let corner_power_in_bytes = to_bytes(&[rectangle.corner.power()]);
 
         values_in_bytes.extend_from_slice(&position_and_size_in_bytes);
         values_in_bytes.extend_from_slice(&color_in_bytes);
         values_in_bytes.extend_from_slice(&radii_in_bytes);
+        values_in_bytes.extend_from_slice(&corner_power_in_bytes);
     }
 
     values_in_bytes
@@ -58,7 +85,7 @@ pub fn rectangle_pipeline(device: &Device, format: TextureFormat) -> RenderPipel
             entry_point: Some("place"),
             compilation_options: Default::default(),
             buffers: &[Some(VertexBufferLayout {
-                array_stride: size_of::<Rectangle>() as u64,
+                array_stride: RECTANGLE_SIZE_IN_BYTES,
                 // move to the next rectangle's bytes once per rectangle, not once per corner
                 step_mode: (wgpu::VertexStepMode::Instance),
                 attributes: &[
@@ -66,6 +93,11 @@ pub fn rectangle_pipeline(device: &Device, format: TextureFormat) -> RenderPipel
                         format: wgpu::VertexFormat::Float32x4,
                         offset: 0,
                         shader_location: 1,
+                    },
+                    VertexAttribute {
+                        format: wgpu::VertexFormat::Float32,
+                        offset: 48,
+                        shader_location: 3,
                     },
                     VertexAttribute {
                         format: wgpu::VertexFormat::Float32x4,

@@ -6,6 +6,7 @@ struct PlacedCorner {
     @location(0) rectangle_color: vec4<f32>,
     @location(2) radii: vec4<f32>,
     @location(1) position_and_size: vec4<f32>,
+    @location(3) corner_power: f32,
 }
 
 // runs once per corner, and says where that corner goes
@@ -14,6 +15,7 @@ fn place(
     @location(0) rectangle_color: vec4<f32>,
     @location(1) position_and_size: vec4<f32>,
     @location(2) radii: vec4<f32>,
+    @location(3) corner_power: f32,
     @builtin(vertex_index) corner_number: u32,
 ) -> PlacedCorner {
     let x = position_and_size.x;
@@ -40,7 +42,7 @@ fn place(
     let placed_x = corner.x / canvas_size.x * 2.0 - 1.0;
     let placed_y = 1.0 - corner.y / canvas_size.y * 2.0;
 
-    return PlacedCorner(vec4(placed_x, placed_y, 0.0, 1.0), rectangle_color, radii, position_and_size);
+    return PlacedCorner(vec4(placed_x, placed_y, 0.0, 1.0), rectangle_color, radii, position_and_size, corner_power);
 }
 
 // runs once per pixel inside the rectangle, and says its color
@@ -55,7 +57,10 @@ fn color(corner: PlacedCorner) -> @location(0) vec4<f32> {
 
     // how far the pixel is from the middle of that corner's circle
     let center = corner.position_and_size.zw * 0.5 - radius;
-    let from_center = distance(from_middle, center);
+
+    let power = corner.corner_power;
+    let offset = from_middle - center;
+    let from_center = pow(pow(offset.x, power) + pow(offset.y, power), 1.0 / power);
 
     // 1 inside the circle, 0 outside, in between on the edge so it looks smooth
     let opacity = clamp(radius - from_center + 0.5, 0.0, 1.0);

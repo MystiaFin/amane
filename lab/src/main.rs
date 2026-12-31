@@ -14,7 +14,7 @@ use winit::raw_window_handle::{
 use winit::window::{Window, WindowId};
 
 use gpu::Gpu;
-use rectangle::Rectangle;
+use rectangle::{Corner, Rectangle};
 use window_target::WindowTarget;
 
 // one plain window showing what the gpu draws, and nothing else of amane
@@ -61,6 +61,7 @@ impl Lab {
                 height: 500.0,
                 color: [0.0, 1.0, 0.0, 1.0], // green
                 radii: [60.0, 60.0, 0.0, 0.0],
+                corner: Corner::Bevel,
             },
             Rectangle {
                 x: 600.0,
