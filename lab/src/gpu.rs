@@ -1,16 +1,38 @@
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{
-    BufferUsages, Device, LoadOp, Operations, Queue, RenderPassColorAttachment,
-    RenderPassDescriptor, RenderPipeline, StoreOp, TextureFormat, TextureView,
+    Buffer, BufferDescriptor, BufferUsages, Device, LoadOp, Operations, Queue,
+    RenderPassColorAttachment, RenderPassDescriptor, RenderPipeline, StoreOp, TextureFormat,
+    TextureView,
 };
 
 use super::rectangle::{Rectangle, rectangle_pipeline, rectangles_to_bytes, to_bytes};
+
+fn empty_buffer(device: &Device, label: &str, size: u64, usage: BufferUsages) -> Buffer {
+    device.create_buffer(&BufferDescriptor {
+        label: Some(label),
+        mapped_at_creation: false,
+        size,
+        usage,
+    })
+}
+
+// a buffer can't grow, so a bigger one takes its place when the bytes don't fit
+fn fill_buffer(device: &Device, queue: &Queue, buffer: &mut Buffer, label: &str, bytes: &[u8]) {
+    let size = bytes.len() as u64;
+
+    if buffer.size() < size {
+        *buffer = empty_buffer(device, label, size, buffer.usage());
+    }
+
+    queue.write_buffer(buffer, 0, bytes);
+}
 
 pub struct Gpu {
     device: Device,
     queue: Queue,
 
     rectangle_pipeline: RenderPipeline,
+    rectangle_buffer: Buffer,
 }
 
 impl Gpu {
@@ -19,25 +41,35 @@ impl Gpu {
     pub fn new(device: Device, queue: Queue, format: TextureFormat) -> Self {
         let rectangle_pipeline = rectangle_pipeline(&device, format);
 
+        let rectangle_buffer = empty_buffer(
+            &device,
+            "rectangle_buffer",
+            size_of::<Rectangle>() as u64,
+            BufferUsages::VERTEX | BufferUsages::COPY_DST,
+        );
+
         Self {
             device,
             queue,
 
             rectangle_pipeline,
+            rectangle_buffer,
         }
     }
 
     // runs every frame, and draws the rectangles onto the target
-    pub fn paint(&self, target: &TextureView, rectangles: &[Rectangle]) {
+    pub fn paint(&mut self, target: &TextureView, rectangles: &[Rectangle]) {
         let rectangle_count = rectangles.len() as u32;
 
         let rectangles_in_bytes = rectangles_to_bytes(rectangles);
 
-        let rectangle_buffer = self.device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("rectangle buffer"),
-            contents: &rectangles_in_bytes,
-            usage: BufferUsages::VERTEX,
-        });
+        fill_buffer(
+            &self.device,
+            &self.queue,
+            &mut self.rectangle_buffer,
+            "rectangle_buffer",
+            &rectangles_in_bytes,
+        );
 
         let canvas_width = target.texture().width() as f32;
         let canvas_height = target.texture().height() as f32;
@@ -79,7 +111,7 @@ impl Gpu {
         });
 
         pass.set_pipeline(&self.rectangle_pipeline);
-        pass.set_vertex_buffer(0, rectangle_buffer.slice(..));
+        pass.set_vertex_buffer(0, self.rectangle_buffer.slice(..));
         pass.set_bind_group(0, &canvas_bind_group, &[]);
 
         // 6 corners make one rectangle. vec size grows dynamically based on item counts
