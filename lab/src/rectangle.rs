@@ -1,6 +1,6 @@
 use wgpu::{
     ColorTargetState, Device, FragmentState, RenderPipeline, RenderPipelineDescriptor,
-    TextureFormat, VertexAttribute, VertexBufferLayout, VertexState,
+    TextureFormat, VertexBufferLayout, VertexState,
 };
 
 // turns numbers into bytes, since the gpu only reads bytes
@@ -49,26 +49,44 @@ pub struct Rectangle {
     pub radii: [[f32; 2]; 4],
     pub corner: Corner,
     pub color: [f32; 4], // rgba. pretty self explanatory
+    pub border_thickness: f32,
+    pub border_color: [f32; 4],
 }
 
-// 17 numbers: position and size, color, radii, corner power
-pub const RECTANGLE_SIZE_IN_BYTES: u64 = size_of::<[f32; 17]>() as u64;
+// exactly what the gpu receives for one rectangle
+// repr(C) keeps the fields in this order
+#[repr(C)]
+struct SentRectangle {
+    position_and_size: [f32; 4],
+    color: [f32; 4],
+    radii: [[f32; 2]; 4],
+    corner_power: f32,
+    border_thickness: f32,
+    border_color: [f32; 4],
+}
 
-// turns every rectangle into bytes, one after another, in the order above
+pub const RECTANGLE_SIZE_IN_BYTES: u64 = size_of::<SentRectangle>() as u64;
+
+// turns every rectangle into bytes, one after another, in the order of SentRectangle
 pub fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
     let mut values_in_bytes: Vec<u8> = Vec::new();
 
     for rectangle in rectangles {
-        let position_and_size_in_bytes =
-            to_bytes(&[rectangle.x, rectangle.y, rectangle.width, rectangle.height]);
-        let color_in_bytes = to_bytes(&rectangle.color);
-        let radii_in_bytes = to_bytes(rectangle.radii.as_flattened());
-        let corner_power_in_bytes = to_bytes(&[rectangle.corner.power()]);
+        let sent = SentRectangle {
+            position_and_size: [rectangle.x, rectangle.y, rectangle.width, rectangle.height],
+            color: rectangle.color,
+            radii: rectangle.radii,
+            corner_power: rectangle.corner.power(),
+            border_thickness: rectangle.border_thickness,
+            border_color: rectangle.border_color,
+        };
 
-        values_in_bytes.extend_from_slice(&position_and_size_in_bytes);
-        values_in_bytes.extend_from_slice(&color_in_bytes);
-        values_in_bytes.extend_from_slice(&radii_in_bytes);
-        values_in_bytes.extend_from_slice(&corner_power_in_bytes);
+        values_in_bytes.extend(to_bytes(&sent.position_and_size));
+        values_in_bytes.extend(to_bytes(&sent.color));
+        values_in_bytes.extend(to_bytes(sent.radii.as_flattened()));
+        values_in_bytes.extend(to_bytes(&[sent.corner_power]));
+        values_in_bytes.extend(to_bytes(&[sent.border_thickness]));
+        values_in_bytes.extend(to_bytes(&sent.border_color));
     }
 
     values_in_bytes
@@ -90,32 +108,15 @@ pub fn rectangle_pipeline(device: &Device, format: TextureFormat) -> RenderPipel
                 array_stride: RECTANGLE_SIZE_IN_BYTES,
                 // move to the next rectangle's bytes once per rectangle, not once per corner
                 step_mode: (wgpu::VertexStepMode::Instance),
-                attributes: &[
-                    VertexAttribute {
-                        format: wgpu::VertexFormat::Float32x4,
-                        offset: 0,
-                        shader_location: 1,
-                    },
-                    VertexAttribute {
-                        format: wgpu::VertexFormat::Float32,
-                        offset: 64,
-                        shader_location: 3,
-                    },
-                    VertexAttribute {
-                        format: wgpu::VertexFormat::Float32x4,
-                        offset: 16,
-                        shader_location: 0,
-                    },
-                    VertexAttribute {
-                        format: wgpu::VertexFormat::Float32x4,
-                        offset: 32,
-                        shader_location: 2,
-                    },
-                    VertexAttribute {
-                        format: wgpu::VertexFormat::Float32x4,
-                        offset: 48,
-                        shader_location: 4,
-                    },
+                // shader location => format, in the order of SentRectangle
+                attributes: &wgpu::vertex_attr_array![
+                    1 => Float32x4, // position and size
+                    0 => Float32x4, // color
+                    2 => Float32x4, // top radii
+                    4 => Float32x4, // bottom radii
+                    3 => Float32,   // corner power
+                    5 => Float32,   // border thickness
+                    6 => Float32x4, // border color
                 ],
             })],
         },

@@ -62,6 +62,8 @@ impl Lab {
                 color: [0.0, 1.0, 0.0, 1.0], // green
                 radii: [[60.0, 60.0], [200.0, 60.0], [0.0, 0.0], [0.0, 0.0]],
                 corner: Corner::Squircle,
+                border_thickness: 10.0,
+                border_color: [1.0, 1.0, 1.0, 1.0], // white
             },
             Rectangle {
                 x: 600.0,

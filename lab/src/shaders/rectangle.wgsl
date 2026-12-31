@@ -8,6 +8,8 @@ struct PlacedCorner {
     @location(4) bottom_radii: vec4<f32>, // right corner, then left corner
     @location(1) position_and_size: vec4<f32>,
     @location(3) corner_power: f32,
+    @location(5) border_thickness: f32,
+    @location(6) border_color: vec4<f32>,
 }
 
 // runs once per corner, and says where that corner goes
@@ -18,6 +20,8 @@ fn place(
     @location(2) top_radii: vec4<f32>,
     @location(4) bottom_radii: vec4<f32>,
     @location(3) corner_power: f32,
+    @location(5) border_thickness: f32,
+    @location(6) border_color: vec4<f32>,
     @builtin(vertex_index) corner_number: u32,
 ) -> PlacedCorner {
     let x = position_and_size.x;
@@ -51,6 +55,8 @@ fn place(
         bottom_radii,
         position_and_size,
         corner_power,
+        border_thickness,
+        border_color,
     );
 }
 
@@ -78,13 +84,28 @@ fn color(corner: PlacedCorner) -> @location(0) vec4<f32> {
     // how much from_center changes over one pixel, so the smooth edge stays one pixel wide
     let change_per_pixel = pow(from_center, 1.0 - power) * length(pow(offset, vec2(power - 1.0)) / radius);
 
-    // 1 inside the curve, 0 outside, in between on the edge so it looks smooth
-    let opacity = clamp((1.0 - from_center) / change_per_pixel + 0.5, 0.0, 1.0);
+    // how many pixels the pixel is from the closest edge
+    let from_edges = corner.position_and_size.zw * 0.5 - from_middle;
+    var from_edge = min(from_edges.x, from_edges.y);
 
-    // only the corners get rounded
+    // in a corner, the closest edge is the curve
     if from_middle.x > center.x && from_middle.y > center.y {
-        return corner.rectangle_color * opacity;
-    } else {
-        return corner.rectangle_color;
+        from_edge = (1.0 - from_center) / change_per_pixel;
     }
+
+    // 1 inside the rectangle, 0 outside, in between on the edge so it looks smooth
+    let opacity = clamp(from_edge + 0.5, 0.0, 1.0);
+
+    var pixel_color = corner.rectangle_color;
+
+    if corner.border_thickness > 0.0 {
+        // 1 in the border, 0 past it
+        let in_border = clamp(corner.border_thickness - from_edge + 0.5, 0.0, 1.0);
+        let border = corner.border_color * in_border;
+
+        // a see-through border lets the rectangle's color show under it
+        pixel_color = border + pixel_color * (1.0 - border.a);
+    }
+
+    return pixel_color * opacity;
 }
