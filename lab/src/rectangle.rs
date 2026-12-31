@@ -44,13 +44,15 @@ pub struct Rectangle {
     pub y: f32,
     pub width: f32,
     pub height: f32,
-    pub radii: [f32; 4], // top left, top right, bottom right, bottom left
+    // top left, top right, bottom right, bottom left
+    // each one is [along the top or bottom edge, along the side edge]
+    pub radii: [[f32; 2]; 4],
     pub corner: Corner,
     pub color: [f32; 4], // rgba. pretty self explanatory
 }
 
-// 13 numbers: position and size, color, radii, corner power
-pub const RECTANGLE_SIZE_IN_BYTES: u64 = size_of::<[f32; 13]>() as u64;
+// 17 numbers: position and size, color, radii, corner power
+pub const RECTANGLE_SIZE_IN_BYTES: u64 = size_of::<[f32; 17]>() as u64;
 
 // turns every rectangle into bytes, one after another, in the order above
 pub fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
@@ -60,7 +62,7 @@ pub fn rectangles_to_bytes(rectangles: &[Rectangle]) -> Vec<u8> {
         let position_and_size_in_bytes =
             to_bytes(&[rectangle.x, rectangle.y, rectangle.width, rectangle.height]);
         let color_in_bytes = to_bytes(&rectangle.color);
-        let radii_in_bytes = to_bytes(&rectangle.radii);
+        let radii_in_bytes = to_bytes(rectangle.radii.as_flattened());
         let corner_power_in_bytes = to_bytes(&[rectangle.corner.power()]);
 
         values_in_bytes.extend_from_slice(&position_and_size_in_bytes);
@@ -96,7 +98,7 @@ pub fn rectangle_pipeline(device: &Device, format: TextureFormat) -> RenderPipel
                     },
                     VertexAttribute {
                         format: wgpu::VertexFormat::Float32,
-                        offset: 48,
+                        offset: 64,
                         shader_location: 3,
                     },
                     VertexAttribute {
@@ -108,6 +110,11 @@ pub fn rectangle_pipeline(device: &Device, format: TextureFormat) -> RenderPipel
                         format: wgpu::VertexFormat::Float32x4,
                         offset: 32,
                         shader_location: 2,
+                    },
+                    VertexAttribute {
+                        format: wgpu::VertexFormat::Float32x4,
+                        offset: 48,
+                        shader_location: 4,
                     },
                 ],
             })],

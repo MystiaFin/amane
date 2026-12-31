@@ -60,8 +60,8 @@ impl Lab {
                 width: 400.0,
                 height: 500.0,
                 color: [0.0, 1.0, 0.0, 1.0], // green
-                radii: [60.0, 60.0, 0.0, 0.0],
-                corner: Corner::Bevel,
+                radii: [[60.0, 60.0], [200.0, 60.0], [0.0, 0.0], [0.0, 0.0]],
+                corner: Corner::Squircle,
             },
             Rectangle {
                 x: 600.0,
