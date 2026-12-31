@@ -244,7 +244,7 @@ use amane::*;
 | `Media` | `players`, `active`, `title`, `artist`, `art_url`, `playing`, `position`, `length` | `play_pause`, `next`, `previous` |
 | `Notifications` | `list`, `running` | `click`, `invoke`, `dismiss`, `clear` |
 | `Workspaces` | `list` | `focus` |
-| `Apps` | `list` | `launch` on each `DesktopApp` |
+| `Apps` | `list` | `launch` on each `DesktopApp` and `DesktopAction` |
 | `Palette` | `colors`, `dominant`, `accent`, `background`, `foreground`, `on_accent`, `light` | `open` |
 | [`Pam`](pam.md) | `active`, `messages`, `prompt`, `result` | `start`, `respond`, `abort` |
 | [`Lock`](lock_screen.md) | `checking`, `failed` | `start`, `unlock`, `authenticate`, `abort` |

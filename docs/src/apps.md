@@ -60,7 +60,26 @@ fn view() -> LayerWindow {
 | `exec()` | its command line, without the `%f`-style placeholders |
 | `icon()` | its icon's name in the icon theme, like `"firefox"`, or `None` |
 | `icon_path()` | the icon's image file, a PNG when the theme has one, or `None` |
+| `actions()` | the extra things it offers, like "New Private Window" |
 | `launch()` | starts the program, without waiting for it |
+
+## Actions
+
+Some programs offer more than starting, like a browser's "New Private Window". `actions()` gives them in the order the program lists them, and is empty for a program without any:
+
+```rust,ignore
+for action in app.actions() {
+    let clicked = action.clone();
+
+    let row = Rectangle::new()
+        .on_click(move |_| clicked.launch())
+        .child(Text::new(action.name()));
+
+    // add the row
+}
+```
+
+Each `DesktopAction` has `name()`, `exec()` and `launch()`, which work like the ones on `DesktopApp`.
 
 ## First load and rescans
 

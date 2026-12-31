@@ -25,7 +25,7 @@ use std::time::Duration;
 
 use crate::changes;
 
-pub use apps::{Apps, DesktopApp};
+pub use apps::{Apps, DesktopAction, DesktopApp};
 pub use audio::{Audio, AudioApp};
 pub use battery::Battery;
 pub use bluetooth::{Bluetooth, BluetoothDevice};
