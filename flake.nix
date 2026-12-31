@@ -27,25 +27,26 @@
       ];
     in
     {
-      packages.${system}.default = pkgs.rustPlatform.buildRustPackage {
+      packages.${system}.default = pkgs.stdenv.mkDerivation rec {
         pname = "amane";
         version = "0.1.3";
 
-        src = ./.;
+        # the finished cli from the release page, so nobody has to compile it
+        src = pkgs.fetchurl {
+          url = "https://github.com/MystiaFin/amane/releases/download/v${version}/amane-x86_64-linux.tar.gz";
+          hash = "sha256-WfvjWj3dFHFsoEvmiiU77ECA+Rl99UwwgEVU2Gf04qY=";
+        };
 
-        cargoLock.lockFile = ./Cargo.lock;
-
-        cargoBuildFlags = [ "-p" "amane-cli" ];
-
-        # the workspace tests need a running compositor
-        doCheck = false;
+        sourceRoot = ".";
 
         nativeBuildInputs = with pkgs; [
-          pkg-config
+          autoPatchelfHook
           makeWrapper
         ];
 
-        buildInputs = libraries;
+        buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+
+        installPhase = "install -D amane $out/bin/amane";
 
         # the cli runs cargo on the user's config, so it carries its own toolchain;
         # pam is linked by name rather than found through pkg-config, so it needs a search path
