@@ -1,4 +1,3 @@
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{
     Buffer, BufferDescriptor, BufferUsages, Device, LoadOp, Operations, Queue,
     RenderPassColorAttachment, RenderPassDescriptor, RenderPipeline, StoreOp, TextureFormat,
@@ -33,6 +32,7 @@ pub struct Gpu {
 
     rectangle_pipeline: RenderPipeline,
     rectangle_buffer: Buffer,
+    canvas_buffer: Buffer,
 }
 
 impl Gpu {
@@ -48,12 +48,21 @@ impl Gpu {
             BufferUsages::VERTEX | BufferUsages::COPY_DST,
         );
 
+        // the window's width and height
+        let canvas_buffer = empty_buffer(
+            &device,
+            "canvas_buffer",
+            size_of::<[f32; 2]>() as u64,
+            BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        );
+
         Self {
             device,
             queue,
 
             rectangle_pipeline,
             rectangle_buffer,
+            canvas_buffer,
         }
     }
 
@@ -76,11 +85,13 @@ impl Gpu {
 
         let canvas_size_in_bytes = to_bytes(&[canvas_width, canvas_height]);
 
-        let canvas_buffer = self.device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("canvas buffer"),
-            contents: &canvas_size_in_bytes,
-            usage: BufferUsages::UNIFORM,
-        });
+        fill_buffer(
+            &self.device,
+            &self.queue,
+            &mut self.canvas_buffer,
+            "canvas_buffer",
+            &canvas_size_in_bytes,
+        );
 
         // connect the window's size to canvas_size in the shader
         let canvas_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -88,7 +99,7 @@ impl Gpu {
             layout: &self.rectangle_pipeline.get_bind_group_layout(0),
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
-                resource: canvas_buffer.as_entire_binding(),
+                resource: self.canvas_buffer.as_entire_binding(),
             }],
         });
 
