@@ -28,30 +28,10 @@ impl Gpu {
     }
 
     // runs every frame, and draws the rectangles onto the target
-    pub fn paint(&self, target: &TextureView) {
-        // later ones cover earlier ones
-        let rectangles = [
-            Rectangle {
-                x: 300.0,
-                y: 500.0,
-                width: 400.0,
-                height: 500.0,
-                color: [0.0, 1.0, 0.0, 1.0], // green
-                radii: [60.0, 60.0, 0.0, 0.0],
-            },
-            Rectangle {
-                x: 600.0,
-                y: 600.0,
-                width: 400.0,
-                height: 350.0,
-                color: [0.0, 0.0, 1.0, 1.0], // blue
-                ..Default::default()
-            },
-        ];
-
+    pub fn paint(&self, target: &TextureView, rectangles: &[Rectangle]) {
         let rectangle_count = rectangles.len() as u32;
 
-        let rectangles_in_bytes = rectangles_to_bytes(&rectangles);
+        let rectangles_in_bytes = rectangles_to_bytes(rectangles);
 
         let rectangle_buffer = self.device.create_buffer_init(&BufferInitDescriptor {
             label: Some("rectangle buffer"),

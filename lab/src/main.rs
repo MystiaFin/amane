@@ -14,6 +14,7 @@ use winit::raw_window_handle::{
 use winit::window::{Window, WindowId};
 
 use gpu::Gpu;
+use rectangle::Rectangle;
 use window_target::WindowTarget;
 
 // one plain window showing what the gpu draws, and nothing else of amane
@@ -51,6 +52,26 @@ impl ApplicationHandler for Lab {
 
 impl Lab {
     fn redraw(&mut self) {
+        // later ones cover earlier ones
+        let rectangles = [
+            Rectangle {
+                x: 300.0,
+                y: 500.0,
+                width: 400.0,
+                height: 500.0,
+                color: [0.0, 1.0, 0.0, 1.0], // green
+                radii: [60.0, 60.0, 0.0, 0.0],
+            },
+            Rectangle {
+                x: 600.0,
+                y: 600.0,
+                width: 400.0,
+                height: 350.0,
+                color: [0.0, 0.0, 1.0, 1.0], // blue
+                ..Default::default()
+            },
+        ];
+
         let (Some(target), Some(window)) = (&mut self.target, &self.window) else {
             return;
         };
@@ -62,7 +83,7 @@ impl Lab {
             return;
         }
 
-        target.draw(size.width, size.height);
+        target.draw(size.width, size.height, &rectangles);
     }
 }
 

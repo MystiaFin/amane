@@ -9,6 +9,7 @@ use wgpu::{
 };
 
 use super::Gpu;
+use super::rectangle::Rectangle;
 use super::wait::wait;
 
 // one window to paint on: it gives the gpu the window's next picture, then shows it
@@ -56,7 +57,7 @@ impl WindowTarget {
     }
 
     // false when the frame was skipped, so nothing reached the window
-    pub fn draw(&mut self, width: u32, height: u32) -> bool {
+    pub fn draw(&mut self, width: u32, height: u32, rectangles: &[Rectangle]) -> bool {
         if self.config.width != width || self.config.height != height {
             self.config.width = width;
             self.config.height = height;
@@ -70,7 +71,7 @@ impl WindowTarget {
 
         let target = frame.texture.create_view(&Default::default());
 
-        self.gpu.paint(&target);
+        self.gpu.paint(&target, rectangles);
 
         self.queue.present(frame);
 
