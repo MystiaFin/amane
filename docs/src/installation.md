@@ -18,6 +18,8 @@ To install it for your user:
 nix profile install github:MystiaFin/amane
 ```
 
+By default, `amane` is built from source. There's also the option to use the pre-built binary, built by the GitHub CI, through installing `amane-bin` instead.
+
 To install it system-wide, add it to your flake inputs:
 
 ```nix
