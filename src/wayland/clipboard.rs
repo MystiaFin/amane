@@ -1,9 +1,12 @@
 use crate::{Clipboard, Service};
 
-use std::io::{self, Read};
+use std::fs::File;
+use std::io::{self, Read, Write};
 use std::os::fd::AsFd;
+use std::sync::Arc;
 use std::thread;
 
+use smithay_client_toolkit::reexports::protocols::ext::data_control::v1::client::ext_data_control_source_v1::{Event, ExtDataControlSourceV1};
 use smithay_client_toolkit::reexports::protocols::ext::data_control::v1::client::{
     ext_data_control_device_v1::{
         EVT_DATA_OFFER_OPCODE, Event as DeviceEvent, ExtDataControlDeviceV1,
@@ -40,6 +43,12 @@ pub struct ClipboardPaste {
 
     // how many done events arrived, which commit has to send back
     done_count: u32,
+}
+
+#[derive(Clone)]
+pub struct ClipboardCopy {
+    source: ExtDataControlSourceV1,
+    text: Arc<String>,
 }
 
 // the manager never sends events, but wayland-client still needs somewhere to send them
@@ -116,6 +125,49 @@ impl Dispatch<ExtDataControlOfferV1, ()> for WaylandState {
     }
 }
 
+impl Dispatch<ExtDataControlSourceV1, ()> for WaylandState {
+    fn event(
+        state: &mut Self,
+        source: &ExtDataControlSourceV1,
+        event: <ExtDataControlSourceV1 as wayland_client::Proxy>::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            Event::Send { mime_type, fd } => {
+                if mime_type != MIME_TEXT_FORMAT {
+                    return;
+                }
+
+                let Some(clipboard) = state.clipboard_copy.clone() else {
+                    return;
+                };
+
+                if &clipboard.source != source {
+                    return;
+                }
+
+                thread::spawn(move || {
+                    let mut file = File::from(fd);
+                    let _ = file.write_all(clipboard.text.as_bytes());
+                });
+            }
+            Event::Cancelled => {
+                if let Some(clipboard) = &state.clipboard_copy
+                    && &clipboard.source == source
+                {
+                    state.clipboard_copy = None;
+                }
+
+                source.destroy();
+            }
+
+            _ => {}
+        }
+    }
+}
+
 impl WaylandState {
     pub fn create_clipboard_device(&mut self, seat: &WlSeat) {
         let Some(manager) = &self.clipboard_manager else {
@@ -162,6 +214,30 @@ impl WaylandState {
             active: false,
             done_count: 0,
         });
+    }
+
+    pub fn copy_if_asked(&mut self) {
+        let Some(manager) = &self.clipboard_manager else {
+            return;
+        };
+
+        let Some(device) = &self.clipboard_device else {
+            return;
+        };
+
+        let Some(text) = Clipboard::take_copy_request() else {
+            return;
+        };
+
+        let source = manager.create_data_source(&self.qh, ());
+        source.offer(MIME_TEXT_FORMAT.to_string());
+
+        device.set_selection(Some(&source));
+
+        self.clipboard_copy = Some(ClipboardCopy {
+            source: source,
+            text: Arc::new(text),
+        })
     }
 }
 
@@ -223,10 +299,14 @@ impl Dispatch<WlCallback, ()> for WaylandState {
         };
 
         if clipboard_paste.active {
-            clipboard_paste.input_method.commit_string(clipboard_paste.text);
+            clipboard_paste
+                .input_method
+                .commit_string(clipboard_paste.text);
 
             // the text only lands once commit confirms it, with how many done events were seen
-            clipboard_paste.input_method.commit(clipboard_paste.done_count);
+            clipboard_paste
+                .input_method
+                .commit(clipboard_paste.done_count);
         }
 
         // gives the slot back, so fcitx5 or ibus can take it again

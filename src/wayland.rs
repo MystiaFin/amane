@@ -46,6 +46,7 @@ use wayland_client::{
 
 use crate::ipc::IpcHandlers;
 use crate::scale::ScaleFactor;
+use crate::wayland::clipboard::ClipboardCopy;
 use crate::window::NamedWindow;
 use crate::{Cursor, LayerWindow, Monitor};
 
@@ -104,6 +105,8 @@ struct WaylandState {
 
     // the paste being typed, which holds the seat's only input method until it's done
     clipboard_paste: Option<ClipboardPaste>,
+
+    clipboard_copy: Option<ClipboardCopy>,
 
     // what the pointer was last set to on one of the windows, none after it leaves
     cursor_shown: Option<Cursor>,
@@ -193,6 +196,8 @@ impl WaylandApp {
 
             input_method_manager,
             clipboard_paste: None,
+
+            clipboard_copy: None,
 
             qh,
 
