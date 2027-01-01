@@ -15,7 +15,7 @@ use zune_jpeg::zune_core::bytestream::ZCursor;
 use zune_jpeg::zune_core::colorspace::ColorSpace;
 use zune_jpeg::zune_core::options::DecoderOptions;
 
-use crate::changes;
+use crate::{Color, changes};
 
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
@@ -56,7 +56,7 @@ impl Bitmap {
 struct Decoded;
 
 // a file, the size it is shrunk to cover (none for its own size), and how far it is blurred
-type Key = (PathBuf, Option<(u32, u32)>, u32);
+type Key = (PathBuf, Option<(u32, u32)>, u32, Option<Color>);
 
 // every image asked for: none while it is still decoding, or when it could not be read
 static LOADED: LazyLock<Mutex<HashMap<Key, Option<Arc<Bitmap>>>>> =
@@ -67,10 +67,15 @@ static LOADED: LazyLock<Mutex<HashMap<Key, Option<Arc<Bitmap>>>>> =
  * on its own thread; until it is done this gives none and the image is
  * left out, then the window is woken to draw it
  */
-pub fn load(path: &Path, cover: Option<(u32, u32)>, blur: u32) -> Option<Arc<Bitmap>> {
+pub fn load(
+    path: &Path,
+    cover: Option<(u32, u32)>,
+    blur: u32,
+    tint: Option<Color>,
+) -> Option<Arc<Bitmap>> {
     let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
 
-    let key = (path.to_path_buf(), cover, blur);
+    let key = (path.to_path_buf(), cover, blur, tint);
 
     if let Some(image) = loaded.get(&key) {
         if image.is_none() {
@@ -90,10 +95,10 @@ pub fn load(path: &Path, cover: Option<(u32, u32)>, blur: u32) -> Option<Arc<Bit
 }
 
 fn decode(key: Key) {
-    let (path, cover, blur) = &key;
+    let (path, cover, blur, tint) = &key;
 
     // a broken file stays empty instead of taking the shell down
-    let Some(image) = read(path) else {
+    let Some(image) = read(path, tint) else {
         return;
     };
 
@@ -121,7 +126,7 @@ fn decode(key: Key) {
 pub fn forget(image: &Arc<Bitmap>) {
     let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
 
-    loaded.retain(|(_, cover, _), kept| {
+    loaded.retain(|(_, cover, _, _), kept| {
         let same = kept.as_ref().is_some_and(|kept| Arc::ptr_eq(kept, image));
 
         cover.is_some() || !same
@@ -129,7 +134,7 @@ pub fn forget(image: &Arc<Bitmap>) {
 }
 
 // none for a file that can't be read or decoded, like one still being written
-pub fn read(path: &Path) -> Option<Bitmap> {
+pub fn read(path: &Path, tint: &Option<Color>) -> Option<Bitmap> {
     let bytes = std::fs::read(path).ok()?;
 
     // the file's first bytes say its format, whatever its name ends in
@@ -145,7 +150,7 @@ pub fn read(path: &Path) -> Option<Bitmap> {
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
     {
-        return svg::rasterize(&bytes);
+        return svg::rasterize(&bytes, tint);
     }
 
     // only png, jpeg and svg are supported

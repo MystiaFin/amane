@@ -147,7 +147,7 @@ fn quantize(path: &Path, count: usize) -> Vec<Color> {
      * a wallpaper can be read while it's still being written,
      * and a half written file must not take the shell down with it
      */
-    let Some(image) = image::read(path) else {
+    let Some(image) = image::read(path, &None) else {
         return Vec::new();
     };
 

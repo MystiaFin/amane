@@ -1,7 +1,7 @@
 /// a color with red, green, blue and alpha from 0 to 255
 ///
 /// `Color::from("#1e1e2e")` reads a hex color
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Color {
     pub(crate) r: u8,
     pub(crate) g: u8,

@@ -106,7 +106,7 @@ fn paint(rectangle: &Rectangle, renderer: &mut Renderer, area: Area, radius: Cor
 
 fn paint_image(fill: &Image, renderer: &mut Renderer, area: Area, radius: Corners) {
     // still decoding, or unreadable
-    let Some(image) = image::load(&fill.path, fill.thumbnail, fill.blur) else {
+    let Some(image) = image::load(&fill.path, fill.thumbnail, fill.blur, fill.tint) else {
         return;
     };
 
