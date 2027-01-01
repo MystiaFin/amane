@@ -1,3 +1,5 @@
+use serde::{Deserialize, Serialize};
+
 /// a color with red, green, blue and alpha from 0 to 255
 ///
 /// `Color::from("#1e1e2e")` reads a hex color
@@ -108,6 +110,25 @@ fn long_channel(pair: &[u8]) -> Option<u8> {
     let pair = std::str::from_utf8(pair).ok()?;
 
     u8::from_str_radix(pair, 16).ok()
+}
+
+impl<'de> Deserialize<'de> for Color {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s: String = Deserialize::deserialize(deserializer)?;
+        Ok(Color::from(s.as_str()))
+    }
+}
+
+impl Serialize for Color {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&self.hex())
+    }
 }
 
 #[cfg(test)]
