@@ -1,6 +1,6 @@
 # Clipboard
 
-`Clipboard` keeps a history of the text you copy in any app, and it can type an old entry back into the app that has focus. Use it to build a clipboard manager.
+`Clipboard` keeps a history of the text you copy in any app, can type an old entry back into the app that has focus, and can put text on the clipboard itself. Use it to build a clipboard manager.
 
 ## A history window
 
@@ -48,14 +48,43 @@ fn row(text: &str) -> Box<dyn Widget> {
 
 Copy some text in any app, and it shows up at the top. Click a row to type it into the app that has focus.
 
+## Copying text
+
+`Clipboard::copy(text)` puts text on the system clipboard, replacing what was there. Other apps can paste it as usual, and it shows up at the top of the list:
+
+```rust
+use amane::{App, Button, Clipboard, LayerWindow, Parent, Rectangle, Text};
+
+fn main() {
+    App::new().window(view).run();
+}
+
+fn view() -> LayerWindow {
+    LayerWindow::new().width(120.0).height(30.0).child(
+        Rectangle::new()
+            .width(Parent)
+            .height(Parent)
+            .on_click(clicked)
+            .child(Text::new("copy")),
+    )
+}
+
+fn clicked(_: Button) {
+    Clipboard::copy("hello from amane");
+}
+```
+
+It works without focus, so a button in your shell can copy text while another window is active. Capture a `String` in the click handler if the text isn't a literal.
+
 ## Reference
 
 | Function | Gives or does |
 |---|---|
 | `list()` | every copied text, newest first |
 | `Clipboard::paste(text)` | types `text` into the app that has focus |
+| `Clipboard::copy(text)` | puts `text` on the system clipboard |
 
-`paste` takes no `self`, so call it as `Clipboard::paste(...)` without reading the Service first.
+`paste` and `copy` take no `self`, so call them as `Clipboard::paste(...)` and `Clipboard::copy(...)` without reading the Service first.
 
 ## The history
 
@@ -64,7 +93,7 @@ Copy some text in any app, and it shows up at the top. Click a row to type it in
 - Only text is kept. Empty copies are skipped.
 - It lives in memory only, so it's lost when the shell stops.
 
-Reading copies needs the `ext-data-control-v1` protocol. Without it, `list()` stays empty.
+Reading and writing the clipboard needs the `ext-data-control-v1` protocol. Without it, `list()` stays empty and `copy` does nothing.
 
 ## When a paste does nothing
 
