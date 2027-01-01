@@ -14,12 +14,14 @@ const MAX_ENTRIES: usize = 100;
 /// the last 100 texts that were copied
 #[derive(Default)]
 pub struct Clipboard {
+    persist: bool,
     list: Vec<String>,
 }
 
 impl Service for Clipboard {
     fn new() -> Self {
         Self {
+            persist: false,
             list: persistence::load(),
         }
     }
@@ -46,7 +48,9 @@ impl Clipboard {
 
         self.list.truncate(MAX_ENTRIES);
 
-        persistence::save(&self.list)
+        if self.persist {
+            persistence::save(&self.list)
+        }
     }
 
     /// types this entry into the app that has focus, like from a click on a history row
@@ -62,6 +66,11 @@ impl Clipboard {
         drop(requested);
 
         changes::mark_all();
+    }
+
+    /// Wheter to enable the persistent storing of the clipboard entries off by default
+    pub fn persist(&mut self, persist: bool) {
+        self.persist = persist;
     }
 
     pub(crate) fn take_paste_request() -> Option<String> {
