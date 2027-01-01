@@ -3,6 +3,8 @@ use std::sync::{Mutex, PoisonError};
 use crate::Service;
 use crate::changes;
 
+mod persistence;
+
 // set by Clipboard::paste, taken by the event loop when it wakes
 static PASTE_REQUESTED: Mutex<Option<String>> = Mutex::new(None);
 
@@ -17,7 +19,9 @@ pub struct Clipboard {
 
 impl Service for Clipboard {
     fn new() -> Self {
-        Self::default()
+        Self {
+            list: persistence::load(),
+        }
     }
 
     fn listen() {}
@@ -41,6 +45,8 @@ impl Clipboard {
         self.list.insert(0, text);
 
         self.list.truncate(MAX_ENTRIES);
+
+        persistence::save(&self.list)
     }
 
     /// types this entry into the app that has focus, like from a click on a history row
