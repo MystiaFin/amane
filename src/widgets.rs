@@ -18,7 +18,7 @@ pub use column::Column;
 pub use layout::{Direction, Layout};
 pub use rectangle::Rectangle;
 pub use row::Row;
-pub use scroll_area::ScrollArea;
+pub use scroll_area::{ScrollArea, ScrollDirection};
 pub use shape::{Arc, Circle, Line, Path, Shape};
 pub use stack::Stack;
 pub use text::Text;
