@@ -6,6 +6,7 @@ use crate::changes;
 // set by Clipboard::paste, taken by the event loop when it wakes
 static PASTE_REQUESTED: Mutex<Option<String>> = Mutex::new(None);
 
+// set by Clipboard::copy, taken by the event loop when it wakes
 static COPY_REQUESTED: Mutex<Option<String>> = Mutex::new(None);
 
 // older copies fall off past this, so the history can't grow forever
@@ -60,6 +61,7 @@ impl Clipboard {
         changes::mark_all();
     }
 
+    /// puts this text on the system clipboard, replacing what was there
     pub fn copy(text: &str) {
         let mut requested = COPY_REQUESTED
             .lock()
