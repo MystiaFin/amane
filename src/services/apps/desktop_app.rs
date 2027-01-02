@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::DesktopAction;
 use crate::spawn;
 
 /// one installed program, read from its `.desktop` file
@@ -10,6 +11,7 @@ pub struct DesktopApp {
     pub(crate) icon: Option<String>,
     pub(crate) icon_path: Option<PathBuf>,
     pub(crate) description: Option<String>,
+    pub(crate) actions: Vec<DesktopAction>,
 }
 
 impl DesktopApp {
@@ -37,6 +39,11 @@ impl DesktopApp {
     /// has none, like `"Web Browser"`
     pub fn description(&self) -> Option<&str> {
         self.description.as_deref()
+    }
+
+    /// the extra things it offers besides starting, in the order the program lists them
+    pub fn actions(&self) -> &[DesktopAction] {
+        &self.actions
     }
 
     /// starts the program and moves on without waiting for it

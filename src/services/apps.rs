@@ -1,4 +1,5 @@
 mod data_dirs;
+mod desktop_action;
 mod desktop_app;
 mod exec;
 mod icons;
@@ -11,6 +12,7 @@ use std::time::Duration;
 
 use crate::Service;
 
+pub use desktop_action::DesktopAction;
 pub use desktop_app::DesktopApp;
 
 /// the programs a launcher can show, read from the `.desktop` files in the xdg data dirs
