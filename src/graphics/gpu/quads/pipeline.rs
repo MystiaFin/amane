@@ -1,5 +1,9 @@
 use std::collections::HashMap;
 
+use crate::graphics::gpu::atlas::Atlas;
+use crate::graphics::gpu::quads::Backend;
+use crate::graphics::gpu::{picture, texture};
+use crate::graphics::image::Bitmap;
 use vello::wgpu::{
     AddressMode, BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout,
     BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingResource, BindingType, BlendState,
@@ -8,18 +12,23 @@ use vello::wgpu::{
     SamplerBindingType, SamplerDescriptor, ShaderStages, Texture, TextureFormat, TextureSampleType,
     TextureViewDimension, VertexState, include_wgsl,
 };
-
-use crate::graphics::gpu::atlas::Atlas;
-use crate::graphics::gpu::{picture, texture};
-use crate::graphics::image::Bitmap;
+use wgpu::VertexBufferLayout;
 
 use super::Quads;
 
 impl Quads {
-    pub fn new(device: &Device, queue: &Queue) -> Self {
+    pub fn new(device: &Device, queue: &Queue, backend: Backend) -> Self {
+        let input_entries: Vec<BindGroupLayoutEntry> = match backend {
+            Backend::STORAGE => {
+                vec![quads_entry(), canvas_entry(), texture_entry(2, false)]
+            }
+            Backend::VERTEX => {
+                vec![canvas_entry(), texture_entry(2, false)]
+            }
+        };
         let inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
-            entries: &[quads_entry(), canvas_entry(), texture_entry(2, false)],
+            entries: &input_entries,
         });
 
         let picture_inputs = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
@@ -32,9 +41,16 @@ impl Quads {
             bind_group_layouts: &[Some(&inputs), Some(&picture_inputs)],
             immediate_size: 0,
         });
-
-        let module = device.create_shader_module(include_wgsl!("../quads.wgsl"));
-
+        let module = match backend {
+            Backend::STORAGE => device.create_shader_module(include_wgsl!("../quads.wgsl")),
+            Backend::VERTEX => {
+                device.create_shader_module(include_wgsl!("../quads_no_storage.wgsl"))
+            }
+        };
+        let buffer_layout: &[Option<VertexBufferLayout>] = match backend {
+            Backend::STORAGE => &[],
+            Backend::VERTEX => &[Some(quad_vertex_layout())],
+        };
         // the canvas holds premultiplied colors, so the quads land on it the same way
         let pipeline = |blend| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -44,7 +60,7 @@ impl Quads {
                     module: &module,
                     entry_point: Some("vertex"),
                     compilation_options: Default::default(),
-                    buffers: &[],
+                    buffers: buffer_layout,
                 },
                 primitive: Default::default(),
                 depth_stencil: None,
@@ -87,6 +103,7 @@ impl Quads {
             erase_pipeline,
             inputs,
             picture_inputs,
+            backend,
             sampler,
             atlas: Atlas::new(device),
             pictures: HashMap::new(),
@@ -166,5 +183,30 @@ fn sampler_entry() -> BindGroupLayoutEntry {
         visibility: ShaderStages::FRAGMENT,
         ty: BindingType::Sampler(SamplerBindingType::Filtering),
         count: None,
+    }
+}
+type Vec4f32 = [f32; 4];
+//only used for quad layout
+#[allow(dead_code)]
+struct ShaderIn {
+    rect: Vec4f32,
+    clip: Vec4f32,
+    color: Vec4f32,
+    shape: Vec4f32,
+    source: Vec4f32,
+    inner_clip: Vec4f32,
+    radius: Vec4f32,
+    clip_radius: Vec4f32,
+    inner_radius: Vec4f32,
+}
+fn quad_vertex_layout() -> wgpu::VertexBufferLayout<'static> {
+    const ATTRS: [wgpu::VertexAttribute; 9] = wgpu::vertex_attr_array![
+        0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4,
+        5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4,
+    ];
+    wgpu::VertexBufferLayout {
+        array_stride: std::mem::size_of::<ShaderIn>() as wgpu::BufferAddress,
+        step_mode: wgpu::VertexStepMode::Instance,
+        attributes: &ATTRS,
     }
 }
