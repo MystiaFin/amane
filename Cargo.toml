@@ -3,6 +3,11 @@ name = "amane"
 version = "0.1.4"
 edition = "2024"
 license = "MIT"
+description = "A framework for building Wayland desktop shells purely in Rust"
+repository = "https://github.com/MystiaFin/amane"
+homepage = "https://mystiafin.github.io/amane"
+readme = "README.md"
+include = ["/src", "/README.md", "/LICENSE"]
 
 [lib]
 name = "amane"
