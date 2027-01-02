@@ -118,19 +118,23 @@ impl App {
                 process::exit(1);
             }
 
-            let Ok(stream) = ipc::connect() else {
+            let Ok(stream) = ipc::ipc_connect() else {
                 eprintln!("failed to call: {binary} is not running");
 
                 process::exit(1);
             };
 
-            let Ok(reply) = ipc::send(stream, &call) else {
+            let Ok(reply) = ipc::ipc_send(stream, &call) else {
                 eprintln!("failed to call: the shell closed the connection");
 
                 process::exit(1);
             };
 
-            println!("{}", reply.trim_end());
+            let reply = reply.trim_end();
+
+            if !reply.is_empty() {
+                println!("{reply}");
+            }
 
             return;
         }

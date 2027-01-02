@@ -109,15 +109,16 @@ pub fn ipc_socket() -> PathBuf {
 }
 
 /// connects to the socket of the running shell
-pub fn connect() -> io::Result<UnixStream> {
+pub fn ipc_connect() -> io::Result<UnixStream> {
     UnixStream::connect(ipc_socket())
 }
 
 /// sends a call over a connected socket and waits for the shell's reply
 ///
-/// zero bytes back is reported as an error: the shell closed the connection, or a handler
-/// returned an empty string, and the socket has no way to tell the two apart
-pub fn send(mut stream: UnixStream, call: &IpcCall) -> io::Result<String> {
+/// an empty reply is `Ok("")`. the shell writes one NUL byte when its handler returns an
+/// empty string, so zero bytes back means the shell closed the connection. a handler that
+/// returns exactly `"\0"` gets the same reply as an empty string
+pub fn ipc_send(mut stream: UnixStream, call: &IpcCall) -> io::Result<String> {
     call.write(&mut stream)?;
 
     // closing our sending side is how the shell knows the call is complete
@@ -129,6 +130,10 @@ pub fn send(mut stream: UnixStream, call: &IpcCall) -> io::Result<String> {
 
     if reply.is_empty() {
         return Err(io::ErrorKind::UnexpectedEof.into());
+    }
+
+    if reply == "\0" {
+        return Ok(String::new());
     }
 
     Ok(reply)
@@ -200,11 +205,23 @@ mod tests {
     }
 
     #[test]
-    fn empty_reply_is_an_error() {
+    fn empty_reply_returns_an_empty_string() {
+        let (client, shell) = start_shell(b"\0");
+        let call = IpcCall::new("say", &[]);
+
+        let reply = ipc_send(client, &call).expect("rejected an empty reply");
+
+        shell.join().expect("shell side panicked");
+
+        assert!(reply.is_empty());
+    }
+
+    #[test]
+    fn closed_connection_is_an_error() {
         let (client, shell) = start_shell(b"");
         let call = IpcCall::new("say", &[]);
 
-        let error = send(client, &call).expect_err("accepted an empty reply");
+        let error = ipc_send(client, &call).expect_err("accepted a closed connection");
 
         shell.join().expect("shell side panicked");
 
@@ -216,7 +233,7 @@ mod tests {
         let (client, shell) = start_shell(b"showing: hello");
         let call = IpcCall::new("say", &[String::from("hello")]);
 
-        let reply = send(client, &call).expect("failed to call");
+        let reply = ipc_send(client, &call).expect("failed to call");
 
         shell.join().expect("shell side panicked");
 

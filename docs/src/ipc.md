@@ -130,4 +130,4 @@ For a standalone window that does not need IPC, use `App::new().without_ipc()`. 
 
 If `amane ipc call` says `amane is not running`, no shell is listening for IPC in this session.
 
-If the shell closes the connection without writing a reply, the command says `failed to call: the shell closed the connection`. A handler that returns an empty string writes nothing, so it gets the same message.
+If the shell closes the connection without writing a reply, the command says `failed to call: the shell closed the connection`. A handler that returns an empty string is not an error: the command prints nothing and exits with success.
