@@ -72,8 +72,15 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for WaylandState {
         connection: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        let DeviceEvent::Selection { id } = event else {
-            return;
+        let id = match event {
+            DeviceEvent::Selection { id } => id,
+
+            // text marked for middle click isn't kept, but its offer still has to be destroyed
+            DeviceEvent::PrimarySelection { id: Some(offer) } => {
+                offer.destroy();
+                return;
+            }
+            _ => return,
         };
 
         // none when the clipboard was emptied
