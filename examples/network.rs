@@ -64,6 +64,21 @@ fn list() -> LayerWindow {
         .gap(8.0),
     ));
 
+    if let Some(error) = network.error() {
+        rows.push(Box::new(
+            Rectangle::new()
+                .width(Parent)
+                .height(30.0)
+                .fill(BUTTON)
+                .padding(4.0)
+                .child(
+                    Text::new(format!("connect failed: {error}"))
+                        .size(18.0)
+                        .color(FOREGROUND),
+                ),
+        ));
+    }
+
     for access_point in network.access_points() {
         let lock = if access_point.secured() {
             "locked"

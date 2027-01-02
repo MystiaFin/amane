@@ -49,8 +49,21 @@ impl Bus {
         method: &str,
         arguments: &[Argument],
     ) -> Value {
+        self.try_call(destination, path, interface, method, arguments)
+            .unwrap_or_default()
+    }
+
+    // like call, but keeps the error so a control can show what went wrong
+    pub(crate) fn try_call(
+        &self,
+        destination: &str,
+        path: &str,
+        interface: &str,
+        method: &str,
+        arguments: &[Argument],
+    ) -> Result<Value, String> {
         let Some(connection) = self.connection else {
-            return Value::Nothing;
+            return Err(String::from("the D-Bus connection is not available"));
         };
 
         let reply = if arguments.is_empty() {
@@ -61,18 +74,16 @@ impl Bus {
             connection.call_method(Some(destination), path, Some(interface), method, &body)
         };
 
-        let Ok(reply) = reply else {
-            return Value::Nothing;
-        };
+        let reply = reply.map_err(|error| error.to_string())?;
 
         let mut values = convert::arguments(&reply);
 
         // most methods answer with one value, so it comes back on its own
-        match values.len() {
+        Ok(match values.len() {
             0 => Value::Nothing,
             1 => values.remove(0),
             _ => Value::List(values),
-        }
+        })
     }
 
     /// reads one property of another program, `Value::Nothing` when it can't be read

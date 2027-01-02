@@ -40,6 +40,7 @@ fn view() -> LayerWindow {
 | `wifi_enabled()` | `false` when the Wi-Fi radio is off |
 | `connecting()` | `true` while joining a network |
 | `access_points()` | the Wi-Fi networks in range, empty with no Wi-Fi device or with the radio off |
+| `error()` | why the last connection attempt failed, `None` when it didn't |
 
 Each `AccessPoint` in `access_points()` has:
 
@@ -61,6 +62,8 @@ Each `AccessPoint` in `access_points()` has:
 | `Network::set_wifi(enabled)` | turns the Wi-Fi radio on or off |
 
 All of them run on a background thread and return right away. The result shows up in the next poll.
+
+If joining fails, `error()` holds a `ConnectError` until the next `connect` or `disconnect`. It covers a missing Wi-Fi device, a request NetworkManager refused, and a connection that failed after NetworkManager tried it.
 
 `connect` takes the password as an `Option`:
 

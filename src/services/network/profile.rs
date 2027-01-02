@@ -12,21 +12,21 @@ const SETTINGS: &str = "org.freedesktop.NetworkManager.Settings";
 const CONNECTION: &str = "org.freedesktop.NetworkManager.Settings.Connection";
 
 // a saved profile for this network, networkmanager keeps its password
-pub fn find(name: &str) -> Option<String> {
-    for (path, ssid) in wifi_profiles() {
+pub fn find(name: &str) -> Result<Option<String>, String> {
+    for (path, ssid) in wifi_profiles()? {
         if ssid == name {
-            return Some(path);
+            return Ok(Some(path));
         }
     }
 
-    None
+    Ok(None)
 }
 
 // the names of every network with a saved profile
 pub fn saved_names() -> Vec<String> {
     let mut names = Vec::new();
 
-    for (_, ssid) in wifi_profiles() {
+    for (_, ssid) in wifi_profiles().unwrap_or_default() {
         names.push(ssid);
     }
 
@@ -34,15 +34,15 @@ pub fn saved_names() -> Vec<String> {
 }
 
 // each saved wifi profile's path with its network name
-fn wifi_profiles() -> Vec<(String, String)> {
-    let profiles = Bus::system().call(NAME, SETTINGS_PATH, SETTINGS, "ListConnections", &[]);
+fn wifi_profiles() -> Result<Vec<(String, String)>, String> {
+    let profiles = Bus::system().try_call(NAME, SETTINGS_PATH, SETTINGS, "ListConnections", &[])?;
 
     let mut found = Vec::new();
 
     for profile in profiles.list() {
         let path = profile.text();
 
-        let settings = Bus::system().call(NAME, path, CONNECTION, "GetSettings", &[]);
+        let settings = Bus::system().try_call(NAME, path, CONNECTION, "GetSettings", &[])?;
 
         // wired and vpn profiles have no wifi group, so their name is empty
         let wireless = settings.get("802-11-wireless");
@@ -56,7 +56,7 @@ fn wifi_profiles() -> Vec<(String, String)> {
         found.push((String::from(path), name));
     }
 
-    found
+    Ok(found)
 }
 
 // only what networkmanager cannot work out itself, it fills in the rest
