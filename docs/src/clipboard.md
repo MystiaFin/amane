@@ -54,6 +54,7 @@ Copy some text in any app, and it shows up at the top. Click a row to type it in
 |---|---|
 | `list()` | every copied text, newest first |
 | `Clipboard::paste(text)` | types `text` into the app that has focus |
+| `persist(bool)` | sets wheter to enable persistent storage of the clipboard entries |
 
 `paste` takes no `self`, so call it as `Clipboard::paste(...)` without reading the Service first.
 
