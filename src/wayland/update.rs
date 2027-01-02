@@ -1,3 +1,4 @@
+use smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity;
 use wayland_client::{
     Connection, Dispatch, QueueHandle,
     protocol::wl_region::{self, WlRegion},
@@ -90,6 +91,11 @@ impl OpenWindow {
     }
 
     fn hide(&mut self) {
+        // release any keyboard grab in the same commit as unmapping, so compositors never refocus a hidden layer
+        if let Role::Layer { surface, .. } = &self.role {
+            surface.set_keyboard_interactivity(KeyboardInteractivity::None);
+        }
+
         // taking the buffer away unmaps the window and gives back its reserved space
         self.role.wl_surface().attach(None, 0, 0);
 

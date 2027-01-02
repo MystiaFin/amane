@@ -6,7 +6,7 @@
   };
 
   outputs =
-    { nixpkgs, ... }:
+    { self, nixpkgs, ... }:
     let
       system = "x86_64-linux";
 
@@ -27,36 +27,98 @@
       ];
     in
     {
-      packages.${system}.default = pkgs.stdenv.mkDerivation rec {
-        pname = "amane";
-        version = "0.1.3";
+      packages.${system} = {
+        default = self.packages.${system}.amane-bin;
 
-        # the finished cli from the release page, so nobody has to compile it
-        src = pkgs.fetchurl {
-          url = "https://github.com/MystiaFin/amane/releases/download/v${version}/amane-x86_64-linux.tar.gz";
-          hash = "sha256-WfvjWj3dFHFsoEvmiiU77ECA+Rl99UwwgEVU2Gf04qY=";
+        amane = pkgs.rustPlatform.buildRustPackage {
+          pname = "amane";
+          version = "0.1.4";
+
+          src = ./.;
+
+          cargoLock.lockFile = ./Cargo.lock;
+
+          cargoBuildFlags = [
+            "-p"
+            "amane-cli"
+          ];
+
+          # the workspace tests need a running compositor
+          doCheck = false;
+
+          nativeBuildInputs = with pkgs; [
+            pkg-config
+            makeWrapper
+          ];
+
+          buildInputs = libraries;
+
+          # the cli runs cargo on the user's config, so it carries its own toolchain;
+          # pam is linked by name rather than found through pkg-config, so it needs a search path
+          postFixup = with pkgs; ''
+            wrapProgram $out/bin/amane \
+              --prefix PATH : ${
+                lib.makeBinPath [
+                  cargo
+                  rustc
+                  pkg-config
+                  stdenv.cc
+                ]
+              } \
+              --prefix PKG_CONFIG_PATH : ${lib.makeSearchPathOutput "dev" "lib/pkgconfig" libraries} \
+              --prefix LIBRARY_PATH : ${lib.makeLibraryPath [ linux-pam ]} \
+              --prefix LD_LIBRARY_PATH : ${
+                lib.makeLibraryPath [
+                  vulkan-loader
+                  wayland
+                ]
+              }
+          '';
         };
 
-        sourceRoot = ".";
+        amane-bin = pkgs.stdenv.mkDerivation (finalAttrs: {
+          pname = "amane";
+          version = "0.1.3";
 
-        nativeBuildInputs = with pkgs; [
-          autoPatchelfHook
-          makeWrapper
-        ];
+          # the finished cli from the release page, so nobody has to compile it
+          src = pkgs.fetchurl {
+            url = "https://github.com/MystiaFin/amane/releases/download/v${finalAttrs.version}/amane-x86_64-linux.tar.gz";
+            hash = "sha256-WfvjWj3dFHFsoEvmiiU77ECA+Rl99UwwgEVU2Gf04qY=";
+          };
 
-        buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+          sourceRoot = ".";
 
-        installPhase = "install -D amane $out/bin/amane";
+          nativeBuildInputs = with pkgs; [
+            autoPatchelfHook
+            makeWrapper
+          ];
 
-        # the cli runs cargo on the user's config, so it carries its own toolchain;
-        # pam is linked by name rather than found through pkg-config, so it needs a search path
-        postFixup = with pkgs; ''
-          wrapProgram $out/bin/amane \
-            --prefix PATH : ${lib.makeBinPath [ cargo rustc pkg-config stdenv.cc ]} \
-            --prefix PKG_CONFIG_PATH : ${lib.makeSearchPathOutput "dev" "lib/pkgconfig" libraries} \
-            --prefix LIBRARY_PATH : ${lib.makeLibraryPath [ linux-pam ]} \
-            --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ vulkan-loader wayland ]}
-        '';
+          buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+
+          installPhase = "install -D amane $out/bin/amane";
+
+          # the cli runs cargo on the user's config, so it carries its own toolchain;
+          # pam is linked by name rather than found through pkg-config, so it needs a search path
+          postFixup = with pkgs; ''
+            wrapProgram $out/bin/amane \
+              --prefix PATH : ${
+                lib.makeBinPath [
+                  cargo
+                  rustc
+                  pkg-config
+                  stdenv.cc
+                ]
+              } \
+              --prefix PKG_CONFIG_PATH : ${lib.makeSearchPathOutput "dev" "lib/pkgconfig" libraries} \
+              --prefix LIBRARY_PATH : ${lib.makeLibraryPath [ linux-pam ]} \
+              --prefix LD_LIBRARY_PATH : ${
+                lib.makeLibraryPath [
+                  vulkan-loader
+                  wayland
+                ]
+              }
+          '';
+        });
       };
 
       devShells.${system}.default = pkgs.mkShell {

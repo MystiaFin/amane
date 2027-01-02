@@ -90,7 +90,7 @@ fn say(arguments: &[String]) -> String {
 amane ipc call say hello world
 ```
 
-The handler gets `["hello", "world"]`. Arguments can't contain newlines.
+The handler gets `["hello", "world"]`. Names and arguments can't contain newlines or carriage returns.
 
 Calling a name that has no handler answers `no handler named <name>`.
 
@@ -129,3 +129,5 @@ There's one IPC socket per session, so only one Amane app can listen for calls a
 For a standalone window that does not need IPC, use `App::new().without_ipc()`. It can run alongside your shell and leaves the shell's socket alone. IPC is enabled by default; `without_ipc()` disables the listener even if handlers have been registered.
 
 If `amane ipc call` says `amane is not running`, no shell is listening for IPC in this session.
+
+If the shell closes the connection without writing a reply, the command says `failed to call: the shell closed the connection`. A handler that returns an empty string is not an error: the command prints nothing and exits with success.
