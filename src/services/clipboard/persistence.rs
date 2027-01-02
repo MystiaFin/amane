@@ -51,7 +51,7 @@ pub fn save(items: &[String]) {
 
     let Some(mut file) = fs::OpenOptions::new()
         .write(true)
-        .create_new(true)
+        .create(true)
         .truncate(true)
         .mode(0o600)
         .open(&temp)
