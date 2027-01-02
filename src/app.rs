@@ -1,11 +1,12 @@
 #[cfg(target_env = "gnu")]
 use crate::allocator;
 use crate::graphics::{GpuSession, font};
-use crate::ipc::IpcHandlers;
+use crate::ipc::{self, IpcCall, IpcHandlers};
 use crate::scale::ScaleFactor;
 use crate::wayland::WaylandApp;
 use crate::window::NamedWindow;
 use crate::{LayerWindow, Monitor, Window};
+use std::{env, process};
 
 /// your shell: the windows it opens and the settings they share
 #[derive(Default)]
@@ -95,6 +96,48 @@ impl App {
 
     /// opens the windows and runs until the shell is stopped, so call it last
     pub fn run(self) {
+        let mut args = env::args();
+
+        // the user's shell binary can have any name, so take it from the arguments
+        let binary = args.next().unwrap_or_default();
+        let arguments: Vec<String> = args.collect();
+
+        // started from a keybind, so pass the call on instead of opening a second shell
+        if arguments.starts_with(&["ipc".into(), "call".into()]) {
+            let Some(name) = arguments.get(2) else {
+                eprintln!("usage: {binary} ipc call <name> [arguments...]");
+
+                process::exit(1);
+            };
+
+            let call = IpcCall::new(name, &arguments[3..]);
+
+            if let Err(error) = call.validate() {
+                eprintln!("failed to call: {error}");
+
+                process::exit(1);
+            }
+
+            let Ok(stream) = ipc::ipc_connect() else {
+                eprintln!("failed to call: {binary} is not running");
+
+                process::exit(1);
+            };
+
+            let Ok(reply) = ipc::ipc_send(stream, &call) else {
+                eprintln!("failed to call: the shell closed the connection");
+
+                process::exit(1);
+            };
+
+            let reply = reply.trim_end();
+
+            if !reply.is_empty() {
+                println!("{reply}");
+            }
+
+            return;
+        }
         let no_windows = self.windows.is_empty() && self.normal_windows.is_empty();
 
         if no_windows && self.per_monitor.is_empty() && self.lock.is_none() {
