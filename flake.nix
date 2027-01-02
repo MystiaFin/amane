@@ -78,12 +78,12 @@
 
         amane-bin = pkgs.stdenv.mkDerivation (finalAttrs: {
           pname = "amane";
-          version = "0.1.3";
+          version = "0.1.4";
 
           # the finished cli from the release page, so nobody has to compile it
           src = pkgs.fetchurl {
             url = "https://github.com/MystiaFin/amane/releases/download/v${finalAttrs.version}/amane-x86_64-linux.tar.gz";
-            hash = "sha256-WfvjWj3dFHFsoEvmiiU77ECA+Rl99UwwgEVU2Gf04qY=";
+            hash = "sha256-VAqZi0+zAcjVpPAFSemq5EczNHWrpStRlQAOYXh4uAc=";
           };
 
           sourceRoot = ".";
