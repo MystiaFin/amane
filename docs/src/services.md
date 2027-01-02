@@ -51,6 +51,8 @@ fn view() -> LayerWindow {
 
 `std::time::Duration` comes from Rust's standard library. `amane::output` runs a shell command and returns what it printed ([Commands and Files](processes.md)).
 
+This clock shows how a Service works. For a real bar clock, use the built-in `Clock` service instead: it reads the local time directly ([Built-in Services](system.md#clock)).
+
 ## How a Service updates
 
 1. The first time anything calls `Clock::read()`, Amane creates the clock with `new()` and keeps it for as long as the shell runs. There's only ever one `Clock`.

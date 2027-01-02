@@ -1,4 +1,4 @@
-# System: Battery, CPU, Memory, Brightness
+# System: Clock, Battery, CPU, Memory, Brightness
 
 Amane comes with Services for the system data most bars show. You use them like your own Services ([State and Services](services.md)): `read()` in a view, and the window redraws when the value changes. Each one starts the first time you read it.
 
@@ -30,6 +30,32 @@ fn view() -> LayerWindow {
 ```
 
 `Service` has to be in the `use` line, because `read()` comes from the `Service` trait.
+
+## Clock
+
+Reads the machine's local time. It updates when the second changes, not on a fixed timer.
+
+| Function | Gives |
+|---|---|
+| `hour()` | hours since midnight, 0 to 23 |
+| `minute()` | minutes past the hour, 0 to 59 |
+| `second()` | seconds past the minute, 0 to 59 |
+
+```rust
+use amane::{App, Clock, Full, LayerWindow, Service, Text};
+
+fn main() {
+    App::new().window(view).run();
+}
+
+fn view() -> LayerWindow {
+    let clock = Clock::read();
+
+    let label = format!("{:02}:{:02}", clock.hour(), clock.minute());
+
+    LayerWindow::new().width(Full).height(30.0).child(Text::new(label))
+}
+```
 
 ## Battery
 

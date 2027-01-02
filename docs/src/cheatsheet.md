@@ -238,6 +238,7 @@ use amane::*;
 | `Cpu` | `percent` | |
 | `Memory` | `percent`, `used_kib`, `total_kib` | |
 | `Brightness` | `present`, `percent` | `set` |
+| `Clock` | `hour`, `minute`, `second` | |
 | `Audio` | `volume`, `muted`, `microphone_volume`, `microphone_muted`, `apps` | `set_volume`, `toggle_mute`, `set_microphone_volume`, `toggle_microphone_mute`, `set_app_volume`, `toggle_app_mute` |
 | `Network` | `connected`, `link`, `ssid`, `strength`, `wifi_enabled`, `connecting`, `access_points` | `scan`, `connect`, `disconnect`, `set_wifi` |
 | `Bluetooth` | `available`, `powered`, `scanning`, `devices` | `set_powered`, `start_scan`, `stop_scan`, `pair`, `connect`, `disconnect`, `forget` |
