@@ -28,7 +28,7 @@
     in
     {
       packages.${system} = {
-        default = self.packages.${system}.amane;
+        default = self.packages.${system}.amane-bin;
 
         amane = pkgs.rustPlatform.buildRustPackage {
           pname = "amane";
