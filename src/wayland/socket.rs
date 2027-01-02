@@ -63,5 +63,11 @@ fn answer(mut stream: UnixStream, handlers: &IpcHandlers) {
 
     let reply = handlers.run(&call);
 
-    let _ = stream.write_all(reply.as_bytes());
+    // one NUL byte marks a call that worked but returned nothing, so the client can tell it
+    // apart from a connection that closed before any reply
+    if reply.is_empty() {
+        let _ = stream.write_all(b"\0");
+    } else {
+        let _ = stream.write_all(reply.as_bytes());
+    }
 }
