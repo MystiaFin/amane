@@ -62,6 +62,7 @@ Copy some text in any app, and it shows up at the top. Click a row to type it in
 - It keeps the last 100 copies. Older ones fall off the end.
 - Copying a text that is already in the list moves it to the top instead of adding it twice.
 - Only text is kept. Empty copies are skipped.
+- Passwords are skipped when the password manager marks them with `x-kde-passwordManagerHint`, like KeePassXC does.
 - It lives in memory only, so it's lost when the shell stops.
 
 Reading copies needs the `ext-data-control-v1` protocol. Without it, `list()` stays empty.
