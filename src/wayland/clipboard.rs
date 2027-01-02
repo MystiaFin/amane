@@ -2,6 +2,7 @@ use crate::{Clipboard, Service};
 
 use std::io::{self, Read};
 use std::os::fd::AsFd;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 use smithay_client_toolkit::reexports::protocols::ext::data_control::v1::client::{
@@ -17,15 +18,22 @@ use smithay_client_toolkit::reexports::protocols_misc::zwp_input_method_v2::clie
 };
 use wayland_client::protocol::wl_callback::{Event as CallbackEvent, WlCallback};
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, event_created_child, protocol::wl_seat::WlSeat,
+    Connection, Dispatch, Proxy, QueueHandle, event_created_child, protocol::wl_seat::WlSeat,
 };
 
 use super::WaylandState;
 
 const MIME_TEXT_FORMAT: &str = "text/plain;charset=utf-8";
 
+// password managers offer this next to the text, so clipboard histories leave it out
+const MIME_PASSWORD_HINT: &str = "x-kde-passwordManagerHint";
+
 // commit_string refuses anything longer, a wayland message has to fit in 4096 bytes
 const MAX_PASTE_BYTES: usize = 4000;
+
+// whether a password manager made this offer, known by the time it becomes the selection
+#[derive(Default)]
+pub struct OfferIsPassword(AtomicBool);
 
 /*
  * a seat has one input method slot, and fcitx5 or ibus need it
@@ -73,6 +81,15 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for WaylandState {
             return;
         };
 
+        let is_password = offer
+            .data::<OfferIsPassword>()
+            .is_some_and(|password| password.0.load(Ordering::Relaxed));
+
+        if is_password {
+            offer.destroy();
+            return;
+        }
+
         let Ok((mut reader, writer)) = io::pipe() else {
             return;
         };
@@ -100,19 +117,27 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for WaylandState {
         });
     }
     event_created_child!(WaylandState, ExtDataControlDeviceV1, [
-        EVT_DATA_OFFER_OPCODE => (ExtDataControlOfferV1, ()),
+        EVT_DATA_OFFER_OPCODE => (ExtDataControlOfferV1, OfferIsPassword::default()),
     ]);
 }
 
-impl Dispatch<ExtDataControlOfferV1, ()> for WaylandState {
+// one event for each format the copy comes in, all before it becomes the selection
+impl Dispatch<ExtDataControlOfferV1, OfferIsPassword> for WaylandState {
     fn event(
         _: &mut Self,
         _: &ExtDataControlOfferV1,
-        _: OfferEvent,
-        _: &(),
+        event: OfferEvent,
+        password: &OfferIsPassword,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+        let OfferEvent::Offer { mime_type } = event else {
+            return;
+        };
+
+        if mime_type == MIME_PASSWORD_HINT {
+            password.0.store(true, Ordering::Relaxed);
+        }
     }
 }
 
