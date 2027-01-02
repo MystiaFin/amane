@@ -170,8 +170,9 @@ use amane::*;
 
 | Code | Does |
 |---|---|
-| `ScrollArea::new("id", child)` | scrolls `child` vertically. The name keeps its position. |
+| `ScrollArea::new("id", child)` | scrolls `child`. The name keeps its position. |
 | `.width(size)`, `.height(size)` | `Parent` by default |
+| `.scroll_direction(ScrollDirection::Horizontal)` | scrolls sideways; vertical by default |
 
 ## Canvas and shapes
 

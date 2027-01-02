@@ -56,8 +56,8 @@ pub use services::{
 };
 pub use style::{Fill, Image, Mask, Radius, Shadow};
 pub use widgets::{
-    Arc, Canvas, Circle, Column, Line, Path, Rectangle, Row, ScrollArea, Shape, Stack, Text,
-    TextInput, Widget,
+    Arc, Canvas, Circle, Column, Line, Path, Rectangle, Row, ScrollArea, ScrollDirection, Shape,
+    Stack, Text, TextInput, Widget,
 };
 
 pub use placement::Justify::{SpaceAround, SpaceBetween, SpaceEvenly};

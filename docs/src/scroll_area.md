@@ -1,6 +1,6 @@
 # Scroll Area
 
-`ScrollArea` shows part of a widget that's too tall for its space, and scrolls it with the mouse wheel or touchpad.
+`ScrollArea` shows part of a widget that's too tall or too wide for its space, and scrolls it with the mouse wheel or touchpad.
 
 ## A scrolling list
 
@@ -34,17 +34,48 @@ fn view() -> LayerWindow {
 - Its child, the column, is as tall as its 50 rows. Only the part that fits inside the area is shown.
 - The view is rebuilt on every frame, so the scroll area can't remember how far it's scrolled. Amane keeps the position for you under the name you pass, here `"items"`. Give each scroll area its own name. Two areas with the same name scroll together.
 
+## Scrolling sideways
+
+A `Row` that is wider than its area scrolls left and right with `.scroll_direction(ScrollDirection::Horizontal)`. A touchpad swipes sideways, and mice use their horizontal wheel or Shift plus the wheel:
+
+```rust
+use amane::{App, LayerWindow, Rectangle, Row, ScrollArea, ScrollDirection, Text, Widget};
+
+fn main() {
+    App::new().window(view).run();
+}
+
+fn view() -> LayerWindow {
+    let mut cards: Vec<Box<dyn Widget>> = Vec::new();
+
+    for number in 1..=20 {
+        cards.push(Box::new(
+            Rectangle::new()
+                .width(120.0)
+                .height(80.0)
+                .child(Text::new(format!("card {number}"))),
+        ));
+    }
+
+    LayerWindow::new().width(300.0).height(80.0).child(
+        ScrollArea::new("cards", Row::new(cards).gap(8.0))
+            .scroll_direction(ScrollDirection::Horizontal),
+    )
+}
+```
+
+The wheel's horizontal axis and touchpad swipes scroll sideways. Vertical wheel input is ignored by a horizontal area.
+
 ## Options
 
 ```rust,ignore
 ScrollArea::new("apps", Column::new(rows))
     .width(300.0)
     .height(Parent)
+    .scroll_direction(ScrollDirection::Vertical)
 ```
 
-`width` and `height` default to `Parent`.
-
-Scrolling is vertical only.
+`width` and `height` default to `Parent`. `scroll_direction` defaults to `ScrollDirection::Vertical`; use `Horizontal` for a `Row`.
 
 ## Rounded corners
 

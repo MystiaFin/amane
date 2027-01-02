@@ -4,15 +4,20 @@ use crate::Scroll;
 use crate::graphics::Area;
 use crate::input::{Handlers, PIXELS_PER_LINE, Target, clip};
 
-use super::{ScrollArea, offsets};
+use super::{ScrollArea, ScrollDirection, offsets};
 
 pub fn collect_targets(scroll_area: &ScrollArea, area: Area, targets: &mut Vec<Target>) {
     let id = scroll_area.id;
     let farthest = scroll_area.farthest(area);
+    let direction = scroll_area.scroll_direction;
 
     let on_scroll = move |scroll: Scroll| {
         let current = offsets::get(id).clamp(0.0, farthest);
-        let moved = scroll.y * PIXELS_PER_LINE;
+
+        let moved = match direction {
+            ScrollDirection::Vertical => scroll.y,
+            ScrollDirection::Horizontal => scroll.x,
+        } * PIXELS_PER_LINE;
 
         let offset = (current + moved).clamp(0.0, farthest);
 
