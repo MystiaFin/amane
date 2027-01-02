@@ -97,7 +97,7 @@ impl Renderer {
 mod tests {
     use super::*;
     use crate::scale::ScaleFactor;
-    use crate::{Color, Parent, Rectangle};
+    use crate::{Center, Color, Parent, Rectangle, Text};
 
     #[test]
     fn frames_combine_global_and_output_scales_in_drawing() {
@@ -116,5 +116,40 @@ mod tests {
 
         assert_eq!(area, Area::new(0.0, 0.0, 200.0, 100.0));
         assert_eq!(transform.map(area.width, area.height), (375.0, 187.5));
+    }
+
+    // the first letter's x on each line, top to bottom
+    fn line_starts(text: &Text, width: u32) -> Vec<f32> {
+        let frame = crate::frame::build(text, width, 200, 1.0, ScaleFactor::default());
+
+        let mut lines: Vec<(f32, f32)> = Vec::new();
+
+        for command in frame.renderer.finish() {
+            let Command::Glyph { x, y, .. } = command else {
+                continue;
+            };
+
+            match lines.iter_mut().find(|(line_y, _)| *line_y == y) {
+                Some((_, first)) => *first = first.min(x),
+                None => lines.push((y, x)),
+            }
+        }
+
+        lines.into_iter().map(|(_, x)| x).collect()
+    }
+
+    #[test]
+    fn wrapped_text_centers_its_lines_in_its_width() {
+        let content = "aaa\nbbbbbbbbbbbb";
+
+        let centered = line_starts(&Text::new(content).wrap().align(Center), 300);
+
+        assert_eq!(centered.len(), 2);
+        assert!(centered.iter().all(|&x| x > 0.0));
+        assert!(centered[0] > centered[1]);
+
+        let left = line_starts(&Text::new(content).wrap(), 300);
+
+        assert_eq!(left, vec![0.0, 0.0]);
     }
 }

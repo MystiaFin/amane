@@ -4,7 +4,7 @@ mod lines;
 use swash::FontRef;
 
 use crate::graphics::{Area, Renderer, font};
-use crate::{Color, Size, Weight};
+use crate::{Align, Color, Size, Weight};
 
 use super::Widget;
 
@@ -18,6 +18,7 @@ pub struct Text {
     font: Option<String>,
     weight: Weight,
     rules: Rules,
+    align: Align,
 
     // sized by the letters' own shapes instead of their advance, so an icon centers exactly
     tight: bool,
@@ -33,6 +34,7 @@ impl Text {
             font: None,
             weight: Weight::Regular,
             rules: Rules::default(),
+            align: Align::Start,
             tight: false,
         }
     }
@@ -90,6 +92,15 @@ impl Text {
         self
     }
 
+    /// where each line sits inside the text's width, `Start` by default
+    ///
+    /// with `wrap`, the shorter lines move to the middle or the end
+    pub fn align(mut self, align: impl Into<Align>) -> Self {
+        self.align = align.into();
+
+        self
+    }
+
     /// measures the letters' own shapes, without the empty room around them, so icons from an
     /// icon font sit in the center
     pub fn tight(mut self) -> Self {
@@ -130,8 +141,8 @@ impl Widget for Text {
 
     fn height(&self) -> Size {
         /*
-         * the width is only known when drawing,
-         * so wrapped text without a line limit cannot know its height yet
+         * no width is known here, so wrapped text without a line limit
+         * cannot know its height; layout asks `height_for` instead
          */
         let count = match (self.rules.wrap, self.rules.max_lines) {
             (false, _) => 1,
@@ -140,6 +151,15 @@ impl Widget for Text {
         };
 
         Size::Fixed(lines::stack_height(self.face(), self.size, count))
+    }
+
+    fn height_for(&self, width: f32) -> Size {
+        // wrapped text without a line limit gets its height from the width it is given
+        if self.rules.wrap && self.rules.max_lines.is_none() {
+            return Size::Fixed(self.height_in(width));
+        }
+
+        self.height()
     }
 
     fn draw(&self, renderer: &mut Renderer, area: Area) {
@@ -163,7 +183,10 @@ impl Widget for Text {
         let mut top = area.y;
 
         for line in arranged {
-            let line_area = Area::new(area.x, top, area.width, line_height);
+            let free = area.width - cached::measure(&line, font, self.size);
+            let x = area.x + self.align.offset(free);
+
+            let line_area = Area::new(x, top, area.width, line_height);
 
             renderer.text(&line, font, self.size, self.color, line_area);
 

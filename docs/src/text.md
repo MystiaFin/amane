@@ -66,6 +66,7 @@ When the text is longer than the room it's given, it runs past the edge. Two opt
 Text::new(long).elide()                     // one line, cut off with "…"
 Text::new(long).wrap()                      // as many lines as it needs
 Text::new(long).wrap().max_lines(2).elide() // up to two lines, then "…"
+Text::new(long).wrap().align(Center)        // each line centered in the width
 ```
 
 With `wrap` or `elide`, the text's width becomes `Parent`: it takes all the width it's given, and fits itself into it. So put it somewhere with a set width, like a fixed-width rectangle or a `Parent`-sized section of a row.
@@ -76,7 +77,9 @@ Height works like this:
 |---|---|
 | neither | one line |
 | `wrap` with `max_lines(n)` | `n` lines |
-| `wrap` alone | `Parent`, because the number of lines depends on the width, which isn't known until layout is done |
+| `wrap` alone | as many lines as it needs at the width it is given |
+
+Layout gives wrapped text its width first and then asks for its height. So `Row::align`, `Column::align` and `Rectangle::align_child` center it like any other widget.
 
 When you need the height of wrapped text yourself, for example to size a notification card around it, ask for it with a width:
 

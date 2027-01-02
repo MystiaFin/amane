@@ -27,14 +27,24 @@ pub fn width(direction: Direction, children: &[Box<dyn Widget>], gap: f32) -> Si
     }
 }
 
-// how tall the children need the layout to be
-pub fn height(direction: Direction, children: &[Box<dyn Widget>], gap: f32) -> Size {
+// how tall the children need the layout to be, each at the given width if there is one
+pub fn height(
+    direction: Direction,
+    children: &[Box<dyn Widget>],
+    gap: f32,
+    width: Option<f32>,
+) -> Size {
     let mut total = 0.0;
     let mut tallest = 0.0;
 
     for child in children {
+        let height = match width {
+            Some(width) => child.height_for(child.width().resolve(width)),
+            None => child.height(),
+        };
+
         // one child that fills makes the whole layout fill
-        let Size::Fixed(height) = child.height() else {
+        let Size::Fixed(height) = height else {
             return Size::Parent;
         };
 
@@ -44,7 +54,10 @@ pub fn height(direction: Direction, children: &[Box<dyn Widget>], gap: f32) -> S
     }
 
     match direction {
+        // side by side: as tall as the tallest child
         Direction::Row => Size::Fixed(tallest),
+
+        // stacked: heights and the gaps between them add up
         Direction::Column => Size::Fixed(total + gaps(children, gap)),
     }
 }
@@ -52,6 +65,5 @@ pub fn height(direction: Direction, children: &[Box<dyn Widget>], gap: f32) -> S
 // all the gaps between children added up
 pub fn gaps(children: &[Box<dyn Widget>], gap: f32) -> f32 {
     let count = children.len().saturating_sub(1);
-
     gap * count as f32
 }
