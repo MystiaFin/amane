@@ -3,6 +3,8 @@ use std::sync::Arc;
 use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::{Options, Tree};
 
+use crate::Color;
+
 use super::Bitmap;
 
 /*
@@ -12,7 +14,7 @@ use super::Bitmap;
 // one size for every svg; keying the cache by the shown size would sharpen a big svg that looks soft
 const LONGEST_SIDE: f32 = 256.0;
 
-pub fn rasterize(bytes: &[u8]) -> Option<Bitmap> {
+pub fn rasterize(bytes: &[u8], tint: &Option<Color>) -> Option<Bitmap> {
     let tree = Tree::from_data(bytes, &Options::default()).ok()?;
 
     let size = tree.size();
@@ -37,7 +39,16 @@ pub fn rasterize(bytes: &[u8]) -> Option<Bitmap> {
     for pixel in pixmap.pixels() {
         let plain = pixel.demultiply();
 
-        pixels.extend([plain.red(), plain.green(), plain.blue(), plain.alpha()]);
+        if let Some(_tint) = tint {
+            pixels.extend([
+                (plain.red() + _tint.r).clamp(0, 255),
+                (plain.green() + _tint.g).clamp(0, 255),
+                (plain.blue() + _tint.b).clamp(0, 255),
+                plain.alpha(),
+            ]);
+        } else {
+            pixels.extend([plain.red(), plain.green(), plain.blue(), plain.alpha()]);
+        }
     }
 
     let bitmap = Bitmap {
@@ -57,7 +68,7 @@ mod tests {
     fn fills_the_longest_side() {
         let bytes = br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red" fill-opacity="0.5"/></svg>"#;
 
-        let image = rasterize(bytes).expect("failed to rasterize the test svg");
+        let image = rasterize(bytes, &None).expect("failed to rasterize the test svg");
 
         assert_eq!((image.width, image.height), (256, 128));
 

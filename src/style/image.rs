@@ -1,6 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use crate::graphics::{Area, image};
+use crate::{
+    Color,
+    graphics::{Area, image},
+};
 
 /// a picture to fill a rectangle with, png, jpeg or svg
 ///
@@ -14,6 +17,8 @@ pub struct Image {
 
     // how far the decoded copy is blurred, in its own pixels
     pub(crate) blur: u32,
+
+    pub(crate) tint: Option<Color>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +43,7 @@ impl Image {
             fit: Fit::Cover,
             thumbnail: None,
             blur: 0,
+            tint: None,
         }
     }
 
@@ -50,6 +56,7 @@ impl Image {
             fit: Fit::Contain,
             thumbnail: None,
             blur: 0,
+            tint: None,
         }
     }
 
@@ -60,6 +67,7 @@ impl Image {
             fit: Fit::Stretch,
             thumbnail: None,
             blur: 0,
+            tint: None,
         }
     }
 
@@ -81,6 +89,14 @@ impl Image {
         self
     }
 
+    /// adds a tint to the image, only works for svg images
+    /// the tint is additive, so works best with black icons
+    pub fn tint(mut self, tint: Color) -> Self {
+        self.tint = Some(tint);
+
+        self
+    }
+
     /// starts decoding the file if nothing asked for it yet, and says whether it is ready to
     /// draw
     ///
@@ -88,7 +104,7 @@ impl Image {
     pub fn loaded(path: impl AsRef<Path>) -> bool {
         let path = path.as_ref();
 
-        image::load(path, None, 0).is_some()
+        image::load(path, None, 0, None).is_some()
     }
 }
 
