@@ -39,4 +39,14 @@ curl -fL https://github.com/MystiaFin/amane/releases/latest/download/amane-x86_6
 
 Make sure `~/.local/bin` is on your `PATH`.
 
+### In your own Rust project
+
+If you don't want the CLI, add Amane from [crates.io](https://crates.io/crates/amane) to your own project:
+
+```sh
+cargo add amane
+```
+
+You still need the system libraries above. Then `cargo run` starts your shell like any other Rust program.
+
 The [installation page](https://mystiafin.github.io/amane/installation.html) also covers NixOS flakes, building from source and updating.
