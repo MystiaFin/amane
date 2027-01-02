@@ -50,3 +50,7 @@ cargo add amane
 You still need the system libraries above. Then `cargo run` starts your shell like any other Rust program.
 
 The [installation page](https://mystiafin.github.io/amane/installation.html) also covers NixOS flakes, building from source and updating.
+
+## Discussions
+The GitHub discussions page is open. <br />
+And the Discord server also exist. https://discord.gg/6SN7zaZnSQ
